@@ -44,24 +44,24 @@ jobs:
         otool -L dist/server/_internal/libssl.3.dylib
         nm -gU dist/server/_internal/libssl.3.dylib | grep SSL_get0_group_name || true
 
-    - name: Compare bundled and Homebrew OpenSSL
-      if: runner.os == 'macOS'
-      working-directory: server
-      run: |
-        ls -l /usr/local/opt/openssl@3/lib/libssl.3.dylib /usr/local/opt/openssl@3/lib/libcrypto.3.dylib
-        shasum -a 256 /usr/local/opt/openssl@3/lib/libssl.3.dylib dist/server/_internal/libssl.3.dylib
-        shasum -a 256 /usr/local/opt/openssl@3/lib/libcrypto.3.dylib dist/server/_internal/libcrypto.3.dylib
-        nm -gU /usr/local/opt/openssl@3/lib/libssl.3.dylib | grep SSL_get0_group_name || true
-        nm -gU dist/server/_internal/libssl.3.dylib | grep SSL_get0_group_name || true
+    #- name: Compare bundled and Homebrew OpenSSL
+    #  if: runner.os == 'macOS'
+    #  working-directory: server
+    #  run: |
+    #    ls -l /usr/local/opt/openssl@3/lib/libssl.3.dylib /usr/local/opt/openssl@3/lib/libcrypto.3.dylib
+    #    shasum -a 256 /usr/local/opt/openssl@3/lib/libssl.3.dylib dist/server/_internal/libssl.3.dylib
+    #    shasum -a 256 /usr/local/opt/openssl@3/lib/libcrypto.3.dylib dist/server/_internal/libcrypto.3.dylib
+    #    nm -gU /usr/local/opt/openssl@3/lib/libssl.3.dylib | grep SSL_get0_group_name || true
+    #    nm -gU dist/server/_internal/libssl.3.dylib | grep SSL_get0_group_name || true
 
-    - name: Test with matching OpenSSL libraries
-      if: runner.os == 'macOS'
-      working-directory: server
-      run: |
-        cp /usr/local/opt/openssl@3/lib/libssl.3.dylib dist/server/_internal/
-        cp /usr/local/opt/openssl@3/lib/libcrypto.3.dylib dist/server/_internal/
+    #- name: Test with matching OpenSSL libraries
+    #  if: runner.os == 'macOS'
+    #  working-directory: server
+    #  run: |
+    #    cp /usr/local/opt/openssl@3/lib/libssl.3.dylib dist/server/_internal/
+    #    cp /usr/local/opt/openssl@3/lib/libcrypto.3.dylib dist/server/_internal/
         # Run your normal command that launches/tests the packaged server here
-        ./dist/server/server
+    #    ./dist/server/server
 
     - name: Archive server folder
       working-directory: server/dist
