@@ -51,8 +51,8 @@ def build():
 
     # TODO: debug this later, cannot force x86 atm because of github runners
     # If on macOS, build as x86_64
-    #if sys.platform == "darwin":
-    #    args += ["--target-arch", "x86_64"]
+    if sys.platform == "darwin":
+        args += ["--target-arch", "arm64"]
 
     run(args)
 
