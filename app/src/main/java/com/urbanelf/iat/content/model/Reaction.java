@@ -44,7 +44,7 @@ public class Reaction implements FlatResource {
 
     @Override
     public void flatten(Path resPath) {
-        image = FlatResourceUtils.flattenResource(image, resPath);
+        image = FlatResourceUtils.flattenResource(image, resPath, FlatResourceUtils.ResourceType.Image);
         reactors.forEach(reactor -> reactor.flatten(resPath));
     }
 

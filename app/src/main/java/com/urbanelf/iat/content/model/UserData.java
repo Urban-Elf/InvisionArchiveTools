@@ -61,8 +61,8 @@ public class UserData implements FlatResource {
 
     @Override
     public void flatten(Path resPath) {
-        // Flatten avatar url
-        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath);
+        // Flatten avatar url (do not fall back to URL in ordinary cases, as avatars change regularly and should be kept local.)
+        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath, FlatResourceUtils.ResourceType.Image, false);
     }
 
     @Override

@@ -39,7 +39,7 @@ public class Reactor implements FlatResource {
 
     @Override
     public void flatten(Path resPath) {
-        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath);
+        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath, FlatResourceUtils.ResourceType.Image);
     }
 
     public String getAvatarUrl() {

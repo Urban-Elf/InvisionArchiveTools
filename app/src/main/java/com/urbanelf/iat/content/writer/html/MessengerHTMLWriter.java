@@ -24,6 +24,7 @@ import com.urbanelf.iat.content.model.UserData;
 import com.urbanelf.iat.content.parser.ContentSpec;
 import com.urbanelf.iat.content.parser.PageParser;
 import com.urbanelf.iat.content.writer.WriterTracker;
+import com.urbanelf.iat.util.Configuration;
 import com.urbanelf.iat.util.FileTree;
 import com.urbanelf.iat.util.NumberUtils;
 
@@ -32,14 +33,11 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -83,16 +81,24 @@ public class MessengerHTMLWriter extends HTMLWriter {
         long totalPages = pageParser.countPages(path);
         final AtomicLong counter = new AtomicLong(1);
 
-        // Tracker scoring
-        AtomicLong trackerScore = new AtomicLong();
-        final long trackerScoreTotal = totalPages + 1; // +1 is res copy & index render
-        tracker.maximumCalculated(trackerScoreTotal);
-
-        // Statistics
+        // Locate exact post count, or use estimation
         int totalPostCount = Math.toIntExact(totalPages * POSTS_PER_PAGE);
         if (spec.postCount() != null)
             totalPostCount = spec.postCount().count();
 
+        // Tracker scoring
+        AtomicLong trackerScore = new AtomicLong();
+        long trackerScoreTotal = totalPages + 1; // +1 is res copy & index render
+        // Check if resource flattening is enabled, and add the post per page count to progress updates
+        AtomicBoolean flattenPostRes = new AtomicBoolean();
+        Configuration.loadSetting(Configuration.KEEP_POST_RES_LOCAL, Boolean.class, flattenPostRes::set);
+        if (flattenPostRes.get()) {
+            trackerScoreTotal += totalPostCount;
+        }
+        // Update tracker maximum
+        tracker.maximumCalculated(trackerScoreTotal);
+
+        // Statistics
         final String statistics = userData.size()
                 + " participant" + (userData.size() == 1 ? "" : "s")
                 + " • " + NumberUtils.formatDelimiter(totalPostCount) + " posts";
@@ -103,6 +109,15 @@ public class MessengerHTMLWriter extends HTMLWriter {
             tracker.messageUpdate("Writing pages...");
 
             pageParser.parseDirectory(path, page -> {
+                if (flattenPostRes.get()) {
+                    AtomicInteger i = new AtomicInteger();
+                    page.forEach(post -> {
+                        tracker.messageUpdate("Flattening page posts... (" + i.incrementAndGet() + "/" + page.size() + ")");
+                        tracker.progressChanged(trackerScore.incrementAndGet());
+                        post.flatten(resPath);
+                    });
+                }
+
                 // Manifest
                 final JSONObject manifest = new JSONObject();
                 manifest.put("totalPages", totalPages);
@@ -125,9 +140,7 @@ public class MessengerHTMLWriter extends HTMLWriter {
 
                 // Tracking score
                 tracker.messageUpdate("Writing pages... (" + (int) (100L * counter.get() / totalPages) + "%)");
-
-                trackerScore.getAndIncrement();
-                tracker.progressChanged(trackerScore.get());
+                tracker.progressChanged(trackerScore.incrementAndGet());
             });
         } catch (RuntimeException ex) {
             if (ex.getCause() instanceof IOException) {

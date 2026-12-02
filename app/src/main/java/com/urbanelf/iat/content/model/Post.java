@@ -19,19 +19,41 @@
 
 package com.urbanelf.iat.content.model;
 
+import com.urbanelf.iat.Core;
+import com.urbanelf.iat.util.FlatResource;
+import com.urbanelf.iat.util.FlatResourceUtils;
+
 import org.json.JSONObject;
 
-public class Post {
+import java.nio.file.Path;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+
+public class Post implements FlatResource {
     private final String author;
     private final String dateTime;
     private final String link;
-    private final String content;
+    private String content;
 
     public Post(JSONObject jsonObject) {
         this.author = jsonObject.getString("author");
         this.dateTime = jsonObject.getString("datetime");
         this.link = jsonObject.getString("link");
         this.content = jsonObject.getString("content");
+    }
+
+    @Override
+    public void flatten(Path resPath) {
+        Document document = Jsoup.parse(content);
+
+        for (Element image : document.select("img[src]")) {
+            String newPath = FlatResourceUtils.flattenResource(image.attr("src"), resPath, FlatResourceUtils.ResourceType.Image);
+            image.attr("src", newPath);
+        }
+
+        // Update post content
+        content = document.html();
     }
 
     public String getAuthor() {
