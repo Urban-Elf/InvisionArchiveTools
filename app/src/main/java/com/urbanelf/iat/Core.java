@@ -234,8 +234,11 @@ public class Core {
         Benchmark.begin();
         ScheduledThreadPoolExecutor scheduledExecutor = null;
 
-        // Periodic log purge task (unless ls flag is set)
-        if (!LocalStorage.getJsonObject().has("preserve_logs")) {
+        // Periodic log purge task (when ls flag is set)
+        AtomicBoolean purgeLogs = new AtomicBoolean();
+        Configuration.loadSetting(Configuration.AUTO_PURGE_LOGS, Boolean.class, purgeLogs::set);
+
+        if (purgeLogs.get()) {
             scheduledExecutor = new ScheduledThreadPoolExecutor(1);
             scheduledExecutor.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
 
@@ -300,13 +303,13 @@ public class Core {
                 Core.error(TAG, "JavaFX failed to initialize; falling back to Swing alternatives", e);
             }
 
-            if (LocalStorage.getJsonObject().has(LS_AGREED_TO_TERMS)) {
+            if (LocalStorage.has(LS_AGREED_TO_TERMS)) {
                 new MainFrame(); // Automatically shows
             } else {
                 new TOSFrame() {
                     @Override
                     protected void accepted() {
-                        LocalStorage.getJsonObject().put(LS_AGREED_TO_TERMS, true);
+                        LocalStorage.put(LS_AGREED_TO_TERMS, true);
                         LocalStorage.serialize();
                         new MainFrame(); // Automatically shows
                     }

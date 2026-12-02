@@ -127,7 +127,7 @@ public class WorkerFrame extends JFrame {
                     switch (packet.getSharedAction()) {
                         case UUID_AVAILABLE -> workerId = (String) packet.getData().get("uuid");
                         case CHROMEDRIVER_STARTED -> {
-                            if (!LocalStorage.getJsonObject().has(LS_IGNORE_CHROMEDRIVER_NOTICE)) {
+                            if (!LocalStorage.has(LS_IGNORE_CHROMEDRIVER_NOTICE)) {
                                 // Reset checkbox
                                 dontShowAgain.setSelected(false);
                                 // Show dialog
@@ -152,7 +152,7 @@ public class WorkerFrame extends JFrame {
 
                                         if (evt.getSource() == optionPane && JOptionPane.VALUE_PROPERTY.equals(prop)) {
                                             if (dontShowAgain.isSelected()) {
-                                                LocalStorage.getJsonObject().put(LS_IGNORE_CHROMEDRIVER_NOTICE, true);
+                                                LocalStorage.put(LS_IGNORE_CHROMEDRIVER_NOTICE, true);
                                                 LocalStorage.serialize();
                                             }
                                         }

@@ -81,7 +81,7 @@ public class ThemeManager {
             FlatLaf.updateUI();
             postUpdateRunnable.run();
             FlatAnimatedLafChange.hideSnapshotWithAnimation();
-            LocalStorage.getJsonObject().put(LS_THEME, isDark() ? "dark" : "light");
+            LocalStorage.put(LS_THEME, isDark() ? "dark" : "light");
             LocalStorage.serialize();
             Core.info(TAG, "Theme changed to " + (isDark() ? "'dark'" : "'light'"));
         } catch (Exception e) {
@@ -92,13 +92,13 @@ public class ThemeManager {
     public static void applyDefaultTheme() {
         try {
             try {
-                usingDark = LocalStorage.getJsonObject().has(LS_THEME) && LocalStorage.getJsonObject().getString(LS_THEME).equals("dark");
+                usingDark = LocalStorage.has(LS_THEME) && LocalStorage.getString(LS_THEME).equals("dark");
             } catch (JSONException e) {
                 final boolean macDark = PlatformUtils.getRunningPlatform() == PlatformUtils.Platform.Mac && isMacDarkMode();
                 final String value = macDark ? "dark" : "light";
                 Core.warning(TAG, "LS_THEME attribute absent or invalid, using default '" + value + "'");
                 usingDark = macDark;
-                LocalStorage.getJsonObject().put(LS_THEME, value);
+                LocalStorage.put(LS_THEME, value);
                 LocalStorage.serialize();
             }
 

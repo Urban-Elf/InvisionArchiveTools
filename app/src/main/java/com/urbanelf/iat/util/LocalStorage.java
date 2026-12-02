@@ -21,10 +21,10 @@ package com.urbanelf.iat.util;
 
 import com.urbanelf.iat.Core;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedWriter;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,6 +34,7 @@ public class LocalStorage {
 
     private static Path FILE;
     private static JSONObject JSON_OBJECT = new JSONObject();
+    private static final Object LOCK = new Object();
 
     public static void initialize() {
         FILE = FileTree.getRootPath().resolve("shared.json");
@@ -46,21 +47,61 @@ public class LocalStorage {
         return JSON_OBJECT;
     }
 
+    public static boolean has(String key) {
+        synchronized (LOCK) {
+            return JSON_OBJECT.has(key);
+        }
+    }
+
+    public static Object get(String key) {
+        synchronized (LOCK) {
+            return JSON_OBJECT.opt(key);
+        }
+    }
+
+    public static String getString(String key) {
+        synchronized (LOCK) {
+            return JSON_OBJECT.getString(key);
+        }
+    }
+
+    public static JSONObject getJSONObject(String key) {
+        synchronized (LOCK) {
+            return JSON_OBJECT.getJSONObject(key);
+        }
+    }
+
+    public static JSONArray getJSONArray(String key) {
+        synchronized (LOCK) {
+            return JSON_OBJECT.getJSONArray(key);
+        }
+    }
+
+    public static void put(String key, Object value) {
+        synchronized (LOCK) {
+            JSON_OBJECT.put(key, value);
+        }
+    }
+
     public static void serialize() {
-        try (BufferedWriter writer = Files.newBufferedWriter(FILE)) {
-            writer.write(JSON_OBJECT.toString(4));
-            // auto-flushed and closed
-        } catch (IOException e) {
-            Core.error(TAG, "Error serializing " + FILE, e);
+        synchronized (LOCK) {
+            try (BufferedWriter writer = Files.newBufferedWriter(FILE)) {
+                writer.write(JSON_OBJECT.toString(4));
+                // auto-flushed and closed
+            } catch (IOException e) {
+                Core.error(TAG, "Error serializing " + FILE, e);
+            }
         }
     }
 
     private static void deserialize() {
-        try {
-            final String content = Files.readString(FILE);
-            JSON_OBJECT = new JSONObject(content);
-        } catch (IOException e) {
-            Core.error(TAG, "Error deserializing " + FILE, e);
+        synchronized (LOCK) {
+            try {
+                final String content = Files.readString(FILE);
+                JSON_OBJECT = new JSONObject(content);
+            } catch (IOException e) {
+                Core.error(TAG, "Error deserializing " + FILE, e);
+            }
         }
     }
 }

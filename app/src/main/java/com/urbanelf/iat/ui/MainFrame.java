@@ -140,7 +140,7 @@ public class MainFrame extends JFrame {
             final IC ic = (IC) currentCommunity.getSelectedItem();
             if (ic != null)
                 currentIc = ic;
-            LocalStorage.getJsonObject().put(LS_CURRENT_URL, currentIc.toJson());
+            LocalStorage.put(LS_CURRENT_URL, currentIc.toJson());
             LocalStorage.serialize();
         });
         workerButtons = new ArrayList<>();
@@ -170,12 +170,12 @@ public class MainFrame extends JFrame {
         try {
             // LS_CURRENT_URL
             final AtomicReference<String> serialCurrentRootUrl = new AtomicReference<>();
-            if (LocalStorage.getJsonObject().has(LS_CURRENT_URL))
-                serialCurrentRootUrl.set(LocalStorage.getJsonObject().getJSONObject(LS_CURRENT_URL).getString("root_url"));
+            if (LocalStorage.has(LS_CURRENT_URL))
+                serialCurrentRootUrl.set(LocalStorage.getJSONObject(LS_CURRENT_URL).getString("root_url"));
 
-            if (LocalStorage.getJsonObject().has(LS_COMMUNITY_URLS)) {
+            if (LocalStorage.has(LS_COMMUNITY_URLS)) {
                 final AtomicReference<IC> serialCurrentIc = new AtomicReference<>();
-                LocalStorage.getJsonObject().getJSONArray(LS_COMMUNITY_URLS).forEach(object -> {
+                LocalStorage.getJSONArray(LS_COMMUNITY_URLS).forEach(object -> {
                     try {
                         if (object instanceof JSONObject jsonObject) {
                             // Ignore malformed URLs
@@ -201,19 +201,19 @@ public class MainFrame extends JFrame {
         communityListModel.addListDataListener(new ListDataListener() {
             @Override
             public void intervalAdded(ListDataEvent listDataEvent) {
-                LocalStorage.getJsonObject().put(LS_COMMUNITY_URLS, createJsonObjects());
+                LocalStorage.put(LS_COMMUNITY_URLS, createJsonObjects());
                 LocalStorage.serialize();
             }
 
             @Override
             public void intervalRemoved(ListDataEvent listDataEvent) {
-                LocalStorage.getJsonObject().put(LS_COMMUNITY_URLS, createJsonObjects());
+                LocalStorage.put(LS_COMMUNITY_URLS, createJsonObjects());
                 LocalStorage.serialize();
             }
 
             @Override
             public void contentsChanged(ListDataEvent listDataEvent) {
-                LocalStorage.getJsonObject().put(LS_COMMUNITY_URLS, createJsonObjects());
+                LocalStorage.put(LS_COMMUNITY_URLS, createJsonObjects());
                 LocalStorage.serialize();
             }
 
