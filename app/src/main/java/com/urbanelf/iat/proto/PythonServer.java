@@ -113,7 +113,7 @@ public class PythonServer {
                 try {
                     if ((line = reader.readLine()) == null)
                         break; // EOF
-                    Core.debug(TAG, "stdout << " + line);
+                    Core.info(TAG, "stdout << " + line);
                     // Client packet
                     final ServerPacket packet = new ServerPacket(line);
                     // Notify listeners
@@ -160,7 +160,7 @@ public class PythonServer {
             out.flush();
             // optionally log
             if (log) {
-                Core.debug(TAG, "stdin >> " + jsonString);
+                Core.info(TAG, "stdin >> " + jsonString);
             }
         } catch (IOException e) {
             listeners.forEach(listener -> listener.exceptionThrown(e));
