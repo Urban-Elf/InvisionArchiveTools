@@ -74,7 +74,7 @@ public class PythonServer {
         String path = SERVER_EXECUTABLE_PATH.toAbsolutePath().toString();
 
         // Start server process
-        if (Core.DEBUG) {
+        if (Core.isDebug()) {
             process = new ProcessBuilder(path, "--debug")
                     .start();
         } else {

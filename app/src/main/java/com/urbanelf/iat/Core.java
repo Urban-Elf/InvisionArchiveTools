@@ -23,7 +23,7 @@ import com.urbanelf.iat.auth.CredentialManager;
 import com.urbanelf.iat.content.parser.ContentSpec;
 import com.urbanelf.iat.ui.ArchiveExporter;
 import com.urbanelf.iat.proto.PythonServer;
-import com.urbanelf.iat.ui.ArchiveRecoverer;
+import com.urbanelf.iat.util.Configuration;
 import com.urbanelf.iat.ui.CustomFileChooser;
 import com.urbanelf.iat.ui.MainFrame;
 import com.urbanelf.iat.ui.TOSFrame;
@@ -58,6 +58,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -71,7 +72,11 @@ import javafx.stage.FileChooser;
 
 public class Core {
     private static final String TAG = Core.class.getSimpleName();
-    public static final boolean DEBUG = true;
+    private static boolean DEBUG = false;
+
+    public static boolean isDebug() {
+        return DEBUG;
+    }
 
     public static final String DEVELOPER_EMAIL = "support.resolved615@aleeas.com";
     private static final String LS_AGREED_TO_TERMS = "agreed_to_terms";
@@ -280,6 +285,9 @@ public class Core {
             CredentialManager.shutdown();
             Core.info(TAG, "Session ended on " + DateUtils.date());
         }, "Core-ShutdownHook"));
+
+        // Set DEBUG flag, BEFORE init Python Server
+        Configuration.loadSetting(Configuration.DEBUG_MODE, Boolean.class, debug -> DEBUG = debug);
 
         // Initialize python server
         PythonServer.initialize();

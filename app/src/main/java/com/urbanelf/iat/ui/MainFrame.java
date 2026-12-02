@@ -27,6 +27,7 @@ import com.urbanelf.iat.ic.IC4;
 import com.urbanelf.iat.ic.IC5;
 import com.urbanelf.iat.proto.constants.WorkerType;
 import com.urbanelf.iat.ui.component.JLinkLabel;
+import com.urbanelf.iat.util.Configuration;
 import com.urbanelf.iat.util.DateUtils;
 import com.urbanelf.iat.util.FileTree;
 import com.urbanelf.iat.util.LocalStorage;
@@ -251,6 +252,12 @@ public class MainFrame extends JFrame {
     private JMenu createSessionMenu() {
         final JMenu menu = new JMenu("Session");
 
+        menu.add(new JMenuItem("Settings") {
+            {
+                addActionListener(e -> Configuration.showDialog(this));
+            }
+        });
+        menu.addSeparator();
         menu.add(new JMenuItem("Load Credential") {
             {
                 addActionListener(e -> CredentialManager.showLoadCredentialDialog(this));
