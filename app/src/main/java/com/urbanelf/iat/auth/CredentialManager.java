@@ -51,6 +51,7 @@ public final class CredentialManager {
 
     private static final CredentialStore credentialStore = new CredentialStore(STORE_FILE);
     private static final AtomicBoolean deleteCredentialOnExit = new AtomicBoolean(false);
+    private static boolean credentialLoaded;
 
     private CredentialManager() {}
 
@@ -321,6 +322,7 @@ public final class CredentialManager {
             // Only write to server if credentials decrypt successfully (automatically closed)
             PythonServer.silentWritePacket(new ClientPacket(ClientSA.CREDENTIAL_LOADED)
                     .addData("key", new String(keyChars)));
+            credentialLoaded = true;
         } finally {
             Arrays.fill(keyChars, '\0');
         }
@@ -333,11 +335,16 @@ public final class CredentialManager {
             // Notify server
             PythonServer.silentWritePacket(new ClientPacket(ClientSA.CREDENTIAL_LOADED)
                     .addData("key", null));
+            credentialLoaded = false;
             return true;
         } catch (IOException e) {
             Core.error(TAG, "FAILED to delete credential '" + STORE_FILE + "'", e);
             return false;
         }
+    }
+
+    public static boolean isCredentialLoaded() {
+        return credentialLoaded;
     }
 
     public static boolean credentialExists() {

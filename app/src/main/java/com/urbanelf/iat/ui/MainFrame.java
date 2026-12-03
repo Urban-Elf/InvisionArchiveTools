@@ -787,7 +787,7 @@ public class MainFrame extends JFrame {
                 // Check for credentials (it's sometimes inconvenient to have set it before and to forget to load it)
                 AtomicBoolean doCredentialLoadPrompt = new AtomicBoolean(true);
                 Configuration.loadSetting(Configuration.DO_CREDENTIAL_LOAD_PROMPT, Boolean.class, doCredentialLoadPrompt::set);
-                if (doCredentialLoadPrompt.get() && CredentialManager.credentialExists()) {
+                if (doCredentialLoadPrompt.get() && CredentialManager.credentialExists() && !CredentialManager.isCredentialLoaded()) {
                     JCheckBox dontShowAgain = new JCheckBox("Don't show again");
 
                     Object[] message = {
