@@ -109,10 +109,15 @@ public class MessengerHTMLWriter extends HTMLWriter {
             tracker.messageUpdate("Writing pages...");
 
             pageParser.parseDirectory(path, page -> {
+
+                // Increment page counter
+                counter.getAndIncrement();
+                String pagePercentSuffix = "(" + (int) (100L * counter.get() / totalPages) + "%)";
+
                 if (flattenPostRes.get()) {
                     AtomicInteger i = new AtomicInteger();
                     page.forEach(post -> {
-                        tracker.messageUpdate("Flattening page posts... (" + i.incrementAndGet() + "/" + page.size() + ")");
+                        tracker.messageUpdate("Flattening page posts... [" + i.incrementAndGet() + "/" + page.size() + "] " + pagePercentSuffix);
                         tracker.progressChanged(trackerScore.incrementAndGet());
                         post.flatten(resPath);
                     });
@@ -135,11 +140,8 @@ public class MessengerHTMLWriter extends HTMLWriter {
                     throw new RuntimeException(e);
                 }
 
-                // Increment counter
-                counter.getAndIncrement();
-
                 // Tracking score
-                tracker.messageUpdate("Writing pages... (" + (int) (100L * counter.get() / totalPages) + "%)");
+                tracker.messageUpdate("Writing pages... " + pagePercentSuffix);
                 tracker.progressChanged(trackerScore.incrementAndGet());
             });
         } catch (RuntimeException ex) {
