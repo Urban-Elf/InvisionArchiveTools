@@ -3,6 +3,7 @@ import subprocess
 import sys
 import os
 import json
+import platform
 
 MODULE_NAME = "server"
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -49,10 +50,12 @@ def build():
     ]
     #run([venv_python, "-m", "PyInstaller", SPEC_FILE, "--noconfirm"])
 
-    # TODO: debug this later, cannot force x86 atm because of github runners
-    # If on macOS, build as x86_64
+    # Set target arch on macOS
     if sys.platform == "darwin":
-        args += ["--target-arch", "arm64"]
+        if platform.machine() is "x86_64":
+            args += ["--target-arch", "x86_64"]
+        else:
+            args += ["--target-arch", "arm64"]
 
     run(args)
 
