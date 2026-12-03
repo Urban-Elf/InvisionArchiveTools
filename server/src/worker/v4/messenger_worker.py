@@ -31,7 +31,7 @@ from pathlib import Path
 
 class MessengerWorkerV4State:
     SELECT_MESSENGER = ICWorkerState(note="Select a messenger to archive.",
-                                     hint="Click on a messenger in the browser and press 'Next'",
+                                     hint="Go to any messenger in the browser and press 'Next'",
                                      button_configs=[ButtonConfig("Next")])
     ANALYZING = ICWorkerState(note="Preparing...", progressive=True)
     INVALID_MESSENGER = ICWorkerState("No messenger selected. Please try again.",

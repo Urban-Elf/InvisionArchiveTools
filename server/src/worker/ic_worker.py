@@ -238,12 +238,18 @@ class ICWorker(threading.Thread):
             util.log(util.LogLevel.INFO, "Session valid, proceeding...")
             # Start worker
             self.execute()
+        except TimeoutException:
+            util.log(util.LogLevel.FATAL, "A timeout occurred during execution: ", error_trace=True)
+            if self.refresh_event.is_set():
+                util.log(util.LogLevel.INFO, "Refresh event set, suppressing error state changes (not relevant).")
+            else:
+                self.set_state(SharedState.TIMEOUT_EXCEPTION)
         except BaseException:
             util.log(util.LogLevel.FATAL, "An internal error occurred: ", error_trace=True)
             if self.refresh_event.is_set():
                 util.log(util.LogLevel.INFO, "Refresh event set, suppressing error state changes (not relevant).")
             else:
-                if (traceback.format_exc().__contains__("InvalidSessionIdException")):
+                if traceback.format_exc().__contains__("InvalidSessionIdException"):
                     self.set_state(SharedState.SESSION_INTERRUPTED)
                 else:
                     self.set_state(SharedState.INTERNAL_EXCEPTION)

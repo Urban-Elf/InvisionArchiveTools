@@ -53,6 +53,9 @@ class ICWorkerState(serializable.JSONSerializable):
         }
 
 class SharedState:
+    def __init__(self):
+        pass
+
     INITIALIZATION = ICWorkerState(note="Initializing... Please wait...", progressive=True)
     AUTH_REQUIRED = ICWorkerState(note="Please sign in to continue.",
                                   hint="Sign in on the browser before pressing 'Next'",
@@ -62,13 +65,18 @@ class SharedState:
                                       button_configs=[ButtonConfig("Retry")])
     ARCHIVING = ICWorkerState(note="Archiving...",
                               hint="Please do not interfere with the browser.",
-                              button_configs=[ButtonConfig("Save & Quit", shared_action=shared_constants.ButtonCallbackSA.SAVE_AND_QUIT),
-                                              ButtonConfig("Refresh", shared_action=shared_constants.ButtonCallbackSA.REFRESH)],
+                              button_configs=[ButtonConfig("Refresh", shared_action=shared_constants.ButtonCallbackSA.REFRESH),
+                                              ButtonConfig("Save & Quit", shared_action=shared_constants.ButtonCallbackSA.SAVE_AND_QUIT)],
                               indeterminate=False,
                               progressive=True)
-    SESSION_INTERRUPTED = ICWorkerState(note="Session interrupted. Please restart the task.",
-                                     button_configs=[ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE),
-                                                     ButtonConfig("Restart", shared_action=shared_constants.ButtonCallbackSA.REFRESH)])
+    SESSION_INTERRUPTED = ICWorkerState(note="Session interrupted. Progress saved.",
+                                        hint="This occurs when your computer locks/sleeps.",
+                                     button_configs=[ButtonConfig("Refresh", shared_action=shared_constants.ButtonCallbackSA.REFRESH),
+                                                     ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.SAVE_AND_QUIT)])
+    TIMEOUT_EXCEPTION = ICWorkerState(note="Operation timed out. Progress saved.",
+                                      hint="The network or website may be slow.",
+                                        button_configs=[ButtonConfig("Refresh", shared_action=shared_constants.ButtonCallbackSA.REFRESH),
+                                                         ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.SAVE_AND_QUIT)])
     INTERNAL_EXCEPTION = ICWorkerState(note="An internal error occurred. Open log?",
                                        hint="Please notify the developer (Help -> Report Bug)",
                                        button_configs=[
