@@ -16,27 +16,27 @@
 #  along with this program. If not, see https://www.gnu.org/licenses/.
 
 import json
+import random
+import screeninfo
 import threading
 import time
 import traceback
-import random
+import undetected_chromedriver
 from pathlib import Path
+from selenium.common.exceptions import *
+from selenium.webdriver.common.action_chains import ActionChains
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+
+from .ic import *
+from .state.worker_state import *
+from .. import file_tree
 from .. import main
 from .. import proto_model
-from .. import util
-from .ic import *
-from .. import file_tree
-from .state.worker_state import *
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.common.action_chains import ActionChains
-from selenium.common.exceptions import *
-import undetected_chromedriver
-import screeninfo
-
+from ..auth import load_password_file
 from ..shared_constants import WorkerType
-from ..auth import load_password_file, load_debug_credentials
+
 
 class RefreshSpec(serializable.JSONSerializable):
     def __init__(self, ic: IC, worker_type: WorkerType, refresh_url: str, userdata_from_posts: bool=False):
