@@ -80,6 +80,7 @@ public class LocalStorage {
     public static void put(String key, Object value) {
         synchronized (LOCK) {
             JSON_OBJECT.put(key, value);
+            Core.info(TAG, key + " = " + value.toString());
         }
     }
 
