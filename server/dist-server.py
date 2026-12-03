@@ -52,7 +52,7 @@ def build():
 
     # Set target arch on macOS
     if sys.platform == "darwin":
-        if platform.machine() is "x86_64":
+        if platform.machine() == "x86_64":
             args += ["--target-arch", "x86_64"]
         else:
             args += ["--target-arch", "arm64"]
