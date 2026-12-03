@@ -38,6 +38,7 @@ public class Configuration {
     private static final String TAG = Configuration.class.getSimpleName();
 
     public static final String KEEP_POST_RES_LOCAL = "keep_post_res_local";
+    public static final String DO_CREDENTIAL_LOAD_PROMPT = "do_credential_load_prompt";
     public static final String AUTO_PURGE_LOGS = "auto_purge_logs";
     public static final String DEBUG_MODE = "debug_mode";
 
@@ -47,6 +48,9 @@ public class Configuration {
             JCheckBox keepPostResLocal = new JCheckBox("Keep Post Resources Local", false);
             keepPostResLocal.addActionListener(event -> saveSetting(KEEP_POST_RES_LOCAL, keepPostResLocal.isSelected()));
 
+            JCheckBox doCredentialLoadPrompt = new JCheckBox("Ask For Credential Before Archiving", true);
+            doCredentialLoadPrompt.addActionListener(event -> saveSetting(DO_CREDENTIAL_LOAD_PROMPT, doCredentialLoadPrompt.isSelected()));
+
             JCheckBox autoPurgeLogs = new JCheckBox("Automatically Purge App Logs (30 day lifespan)", true);
             autoPurgeLogs.addActionListener(event -> saveSetting(AUTO_PURGE_LOGS, autoPurgeLogs.isSelected()));
 
@@ -55,6 +59,7 @@ public class Configuration {
 
             // Load settings
             loadSetting(KEEP_POST_RES_LOCAL, Boolean.class, keepPostResLocal::setSelected);
+            loadSetting(DO_CREDENTIAL_LOAD_PROMPT, Boolean.class, doCredentialLoadPrompt::setSelected);
             loadSetting(AUTO_PURGE_LOGS, Boolean.class, autoPurgeLogs::setSelected);
             loadSetting(DEBUG_MODE, Boolean.class, debugMode::setSelected);
 
@@ -64,16 +69,26 @@ public class Configuration {
             mainPanel.add(keepPostResLocal);
             mainPanel.add(Box.createVerticalStrut(4));
             mainPanel.add(createInfoLabel("""
-                    <html><body style='width: 330px'>
+                    <html><body style='width: 400px'>
                     May drastically increase size of your archives. When enabled,
                     images that were inserted into archived posts will be downloaded
                     into the archive, making them fully independent from the Internet. (Default: Disabled)
                     </body></html>"""));
             mainPanel.add(Box.createVerticalStrut(8));
+            mainPanel.add(doCredentialLoadPrompt);
+            mainPanel.add(Box.createVerticalStrut(4));
+            mainPanel.add(createInfoLabel("""
+                    <html><body style='width: 400px'>
+                    If you set a credential earlier, this option controls whether you will be asked
+                    if would you like to load it before you archiving. This is convenient because their
+                    encryption prevents automatically loading them, and you may forget to do so beforehand.
+                    (Default: Enabled)
+                    </body></html>"""));
+            mainPanel.add(Box.createVerticalStrut(8));
             mainPanel.add(autoPurgeLogs);
             mainPanel.add(Box.createVerticalStrut(4));
             mainPanel.add(createInfoLabel("""
-                    <html><body style='width: 330px'>
+                    <html><body style='width: 400px'>
                     Logs are useful for reporting and troubleshooting bugs. Enabling this
                     setting saves a small amount of storage, but may risk losing valuable information
                     if you choose to report an issue later. (Default: Enabled)
@@ -82,7 +97,7 @@ public class Configuration {
             mainPanel.add(debugMode);
             mainPanel.add(Box.createVerticalStrut(4));
             mainPanel.add(createInfoLabel("""
-                    <html><body style='width: 330px'>
+                    <html><body style='width: 400px'>
                     Enables higher verbosity levels in logs. More sensitive information
                     (certain post contents, post info) may be stored in them during the archiving process.
                     This does NOT include login information, which is inaccessible to the app except through the optional
@@ -129,7 +144,6 @@ public class Configuration {
     }
 
     private static void saveSetting(String key, Object value) {
-        Core.info(TAG, key + " = " + value.toString());
         LocalStorage.put(key, value);
         LocalStorage.serialize();
     }

@@ -68,6 +68,7 @@ import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -782,6 +783,35 @@ public class MainFrame extends JFrame {
                     );
                     return;
                 }
+
+                // Check for credentials (it's sometimes inconvenient to have set it before and to forget to load it)
+                AtomicBoolean doCredentialLoadPrompt = new AtomicBoolean(true);
+                Configuration.loadSetting(Configuration.DO_CREDENTIAL_LOAD_PROMPT, Boolean.class, doCredentialLoadPrompt::set);
+                if (doCredentialLoadPrompt.get() && CredentialManager.credentialExists()) {
+                    JCheckBox dontShowAgain = new JCheckBox("Don't show again");
+
+                    Object[] message = {
+                            "You have a credential saved from earlier. Would you like to load it?\n\n",
+                            dontShowAgain
+                    };
+
+                    int result = JOptionPane.showConfirmDialog(
+                            MainFrame.this,
+                            message,
+                            "Credential Found",
+                            JOptionPane.OK_CANCEL_OPTION,
+                            JOptionPane.QUESTION_MESSAGE
+                    );
+
+                    if (dontShowAgain.isSelected()) {
+                        LocalStorage.put(Configuration.DO_CREDENTIAL_LOAD_PROMPT, false);
+                    }
+
+                    if (result == JOptionPane.OK_OPTION) {
+                        CredentialManager.showLoadCredentialDialog(MainFrame.this);
+                    }
+                }
+
                 // Check for orphans before starting a new worker (unless temporary skip)
                 if (!skipRecoveryOnWorkerStart.get()) {
                     processOrphanedArchives(recoveredArchive -> {

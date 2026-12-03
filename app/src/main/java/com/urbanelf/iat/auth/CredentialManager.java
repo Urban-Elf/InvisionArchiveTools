@@ -209,7 +209,7 @@ public final class CredentialManager {
 
     public static void showLoadCredentialDialog(Component parent) {
         UIUtils.executeOnSwingThread(() -> {
-            if (!Files.exists(STORE_FILE)) {
+            if (!credentialExists()) {
                 showFileMissingError(parent, "Load Credential");
                 return;
             }
@@ -270,7 +270,7 @@ public final class CredentialManager {
 
     public static void showDeleteCredentialDialog(Component parent) {
         UIUtils.executeOnSwingThread(() -> {
-            if (!Files.exists(STORE_FILE)) {
+            if (!credentialExists()) {
                 showFileMissingError(parent, "Purge Credential");
                 return;
             }
@@ -338,6 +338,10 @@ public final class CredentialManager {
             Core.error(TAG, "FAILED to delete credential '" + STORE_FILE + "'", e);
             return false;
         }
+    }
+
+    public static boolean credentialExists() {
+        return Files.exists(STORE_FILE);
     }
 
     public static void shutdown() {
