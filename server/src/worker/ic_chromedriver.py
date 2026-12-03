@@ -17,8 +17,8 @@
 
 import threading
 import time
-import undetected_chromedriver
 
+from .ud import ud_chromedriver
 from ..shared_constants import ButtonCallbackSA
 from .ic_worker import ICWorker
 from .state.worker_state import *
@@ -27,7 +27,7 @@ from selenium.common.exceptions import WebDriverException
 from urllib.error import URLError
 import re
 
-class IC_ChromeDriver(undetected_chromedriver.Chrome):
+class IC_ChromeDriver(ud_chromedriver.Chrome):
     def __init__(self, ic_worker: ICWorker, options=None, user_data_dir=None, driver_executable_path=None, browser_executable_path=None, port=0, enable_cdp_events=False, desired_capabilities=None, advanced_elements=False, keep_alive=True, log_level=0, headless=False, version_main=None, patcher_force_close=False, suppress_welcome=True, use_subprocess=True, debug=False, no_sandbox=True, user_multi_procs = False, **kw):
         self.initialized = False
         self.network_err_state = ICWorkerState(note="Please check your network connection.",
