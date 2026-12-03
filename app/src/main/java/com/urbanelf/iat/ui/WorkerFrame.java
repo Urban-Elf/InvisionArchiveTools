@@ -399,8 +399,21 @@ public class WorkerFrame extends JFrame {
                             Core.exportArchive(WorkerFrame.this, contentSpec, true);
                         }
                         case REFRESH -> {
-                            PythonServer.writePacket(new ClientPacket(workerId, ClientSA.REFRESH_WORKER));
-                            setState(ICWorkerState.REFRESHING);
+                            String[] options = {"Restart", "Cancel"};
+                            int result = JOptionPane.showOptionDialog(WorkerFrame.this,
+                                    """
+                                            Restart the operation now? The current progress is actively being saved.
+                                            You should only have to do this if the site is loading very slowly.""",
+                                    "Refresh Worker",
+                                    JOptionPane.DEFAULT_OPTION,
+                                    JOptionPane.QUESTION_MESSAGE,
+                                    null,
+                                    options,
+                                    options[0]);
+                            if (result == 0) {
+                                PythonServer.writePacket(new ClientPacket(workerId, ClientSA.REFRESH_WORKER));
+                                setState(ICWorkerState.REFRESHING);
+                            }
                         }
                         case SAVE_AND_QUIT -> {
                             String[] options = {"Yes", "No"};
@@ -408,14 +421,14 @@ public class WorkerFrame extends JFrame {
                                     """
                                             Are you sure you want to exit now? You will be able to resume the operation later.
                                             
-                                            (Hint: Resume operations by restarting the app.)""", // or by starting a new archiving session
+                                            (Hint: Resume operations by restarting the app, or by starting a new archiving session.)""",
                                     "Save & Quit",
                                     JOptionPane.DEFAULT_OPTION,
                                     JOptionPane.QUESTION_MESSAGE,
                                     null,
                                     options,
                                     options[0]);
-                            if (result == 1) {
+                            if (result == 0) {
                                 // Destroy frame
                                 dispatchEvent(new WindowEvent(WorkerFrame.this, WindowEvent.WINDOW_CLOSING));
                             }
