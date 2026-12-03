@@ -13,7 +13,7 @@ TAG_LENGTH = 16
 HEADER_LENGTH = 4 + 4 + 4 + SALT_LENGTH + NONCE_LENGTH
 
 
-def load_password_file(path: str | Path, key_password: str) -> tuple[str, str]:
+def load_password_file(path: Path, key_password: str) -> tuple[str, str]:
     data = Path(path).read_bytes()
 
     if len(data) < HEADER_LENGTH + TAG_LENGTH:
