@@ -109,9 +109,6 @@ public class MessengerHTMLWriter extends HTMLWriter {
             tracker.messageUpdate("Writing pages...");
 
             pageParser.parseDirectory(path, page -> {
-
-                // Increment page counter
-                counter.getAndIncrement();
                 String pagePercentSuffix = "(" + (int) (100L * counter.get() / totalPages) + "%)";
 
                 if (flattenPostRes.get()) {
@@ -142,6 +139,8 @@ public class MessengerHTMLWriter extends HTMLWriter {
 
                 // Tracking score
                 tracker.messageUpdate("Writing pages... " + pagePercentSuffix);
+                
+                counter.getAndIncrement();
                 tracker.progressChanged(trackerScore.incrementAndGet());
             });
         } catch (RuntimeException ex) {
