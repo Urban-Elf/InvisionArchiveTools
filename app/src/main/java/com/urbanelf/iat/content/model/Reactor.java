@@ -19,6 +19,7 @@
 
 package com.urbanelf.iat.content.model;
 
+import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.util.FlatResource;
 import com.urbanelf.iat.util.FlatResourceUtils;
 
@@ -38,8 +39,8 @@ public class Reactor implements FlatResource {
     }
 
     @Override
-    public void flatten(Path resPath) {
-        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath, FlatResourceUtils.ResourceType.Image);
+    public void flatten(Path resPath, WriterTracker tracker) {
+        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath, FlatResourceUtils.ResourceType.Image, tracker);
     }
 
     public String getAvatarUrl() {

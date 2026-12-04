@@ -24,6 +24,8 @@ import com.urbanelf.iat.content.ArchiveFormat;
 import com.urbanelf.iat.content.parser.ContentSpec;
 import com.urbanelf.iat.content.writer.WriterDispatcher;
 import com.urbanelf.iat.content.writer.WriterTracker;
+import com.urbanelf.iat.ui.component.EllipsisLabel;
+import com.urbanelf.iat.util.ByteFormatter;
 import com.urbanelf.iat.util.FileTree;
 import com.urbanelf.iat.util.StringUtils;
 import com.urbanelf.iat.util.UIUtils;
@@ -31,6 +33,7 @@ import com.urbanelf.iat.util.UIUtils;
 import org.openqa.selenium.json.JsonException;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
@@ -53,6 +56,7 @@ import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.GroupLayout;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -60,6 +64,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
@@ -207,6 +212,8 @@ public class ArchiveExporter {
                         Core.info(TAG, "Successfully exported archive (format: " + format.name() + ")");
 
                         // Delete archive folder (processing has finished successfully)
+                        // FIXME: Later, leave WorkerFrame open after export and let user choose when to close it
+                        //   (allows for multiple exports)
                         Path specPath = spec.path();
                         try {
                             FileTree.deleteRecursively(specPath);
@@ -272,8 +279,22 @@ public class ArchiveExporter {
             super(parent, "Export archive...", ModalityType.APPLICATION_MODAL);
 
             JLabel label = new JLabel("Preparing write...");
-            label.setHorizontalAlignment(JLabel.CENTER);
+            label.setAlignmentX(Component.CENTER_ALIGNMENT);
             JProgressBar progressBar = new JProgressBar();
+
+            EllipsisLabel hintLabel = new EllipsisLabel("");
+            hintLabel.setFont(Fonts.SMALL);
+            hintLabel.setHorizontalAlignment(SwingConstants.LEFT);
+
+            JLabel downloadLabel = new JLabel("");
+            downloadLabel.setFont(Fonts.SMALL);
+            downloadLabel.setHorizontalAlignment(SwingConstants.LEFT);
+
+            JPanel details = new JPanel(new BorderLayout(6, 0));
+            //details.setAlignmentX(Component.LEFT_ALIGNMENT);
+            details.add(hintLabel, BorderLayout.CENTER);
+            details.add(downloadLabel, BorderLayout.EAST);
+
             tracker = new WriterTracker() {
                 @Override
                 public void maximumCalculated(long maximum) {
@@ -287,8 +308,25 @@ public class ArchiveExporter {
 
                 @Override
                 public void messageUpdate(String message) {
+                    UIUtils.executeOnSwingThread(() -> label.setText(message));
+                }
+
+                @Override
+                public void hintUpdate(String hint) {
                     UIUtils.executeOnSwingThread(() -> {
-                        label.setText(message);
+                        downloadLabel.setText("");
+                        hintLabel.setFullText(hint);
+                    });
+                }
+
+                @Override
+                public void downloadUpdate(long bytes, long totalBytes) {
+                    UIUtils.executeOnSwingThread(() -> {
+                        if (totalBytes == -1) {
+                            downloadLabel.setText("(" + ByteFormatter.format(bytes) + ")");
+                            return;
+                        }
+                        downloadLabel.setText("(" + ByteFormatter.format(bytes) + "/" + ByteFormatter.format(totalBytes) + ")");
                     });
                 }
 
@@ -304,12 +342,15 @@ public class ArchiveExporter {
                 }
             };
 
-            JPanel content = new JPanel(new BorderLayout(0, 12));
-            content.setBorder(BorderFactory.createEmptyBorder(24, 40, 24, 40));
+            JPanel content = new JPanel();//new BorderLayout(0, 12));
+            content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+            content.setBorder(BorderFactory.createEmptyBorder(20, 40, 30, 40));
             content.add(label, BorderLayout.NORTH);
+            content.add(Box.createVerticalStrut(12));
             content.add(progressBar, BorderLayout.CENTER);
-            Dimension size = progressBar.getPreferredSize();
-            progressBar.setPreferredSize(new Dimension(300, size.height));
+            content.add(Box.createVerticalStrut(12));
+            content.add(details, BorderLayout.SOUTH);
+            progressBar.setPreferredSize(new Dimension(360, progressBar.getPreferredSize().height));
 
             setContentPane(content);
             setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);

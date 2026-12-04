@@ -19,6 +19,7 @@
 
 package com.urbanelf.iat.content.model;
 
+import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.util.FlatResource;
 import com.urbanelf.iat.util.FlatResourceUtils;
 
@@ -43,9 +44,9 @@ public class Reaction implements FlatResource {
     }
 
     @Override
-    public void flatten(Path resPath) {
-        image = FlatResourceUtils.flattenResource(image, resPath, FlatResourceUtils.ResourceType.Image);
-        reactors.forEach(reactor -> reactor.flatten(resPath));
+    public void flatten(Path resPath, WriterTracker tracker) {
+        image = FlatResourceUtils.flattenResource(image, resPath, FlatResourceUtils.ResourceType.Image, tracker);
+        reactors.forEach(reactor -> reactor.flatten(resPath, tracker));
     }
 
     public String getImage() {

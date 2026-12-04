@@ -20,8 +20,10 @@
 package com.urbanelf.iat.content.model;
 
 import com.urbanelf.iat.Core;
+import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.util.FlatResource;
 import com.urbanelf.iat.util.FlatResourceUtils;
+import com.urbanelf.iat.util.URLUtils;
 
 import org.json.JSONObject;
 
@@ -44,15 +46,18 @@ public class Post implements FlatResource {
     }
 
     @Override
-    public void flatten(Path resPath) {
+    public void flatten(Path resPath, WriterTracker tracker) {
         Document document = Jsoup.parse(content);
 
         for (Element link : document.select("a:has(img)")) {
             String newPath = null;
             
             for (Element image : link.select("img[src]")) {
+                String src = image.attr("src");
+                // Update hint
+                tracker.hintUpdate("Download image '" + URLUtils.normalizeURLString(src) + "'");
                 // Works fine here to assign every time since there should only be one image in an <a> element
-                newPath = FlatResourceUtils.flattenResource(image.attr("src"), resPath, FlatResourceUtils.ResourceType.Image);
+                newPath = FlatResourceUtils.flattenResource(src, resPath, FlatResourceUtils.ResourceType.Image, tracker);
                 image.attr("src", newPath);
             }
 

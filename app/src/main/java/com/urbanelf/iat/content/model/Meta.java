@@ -19,8 +19,10 @@
 
 package com.urbanelf.iat.content.model;
 
+import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.proto.constants.ContentType;
 import com.urbanelf.iat.util.FlatResource;
+import com.urbanelf.iat.util.URLUtils;
 
 import org.json.JSONObject;
 
@@ -56,9 +58,15 @@ public class Meta implements FlatResource {
     }
 
     @Override
-    public void flatten(Path resPath) {
+    public void flatten(Path resPath, WriterTracker tracker) {
+        userData.forEach((name, data) -> {
+            tracker.hintUpdate("Download avatar of '" + name + "': '" + URLUtils.normalizeURLString(data.getAvatarUrl()));
+            // Flatten UD
+            data.flatten(resPath, tracker);
+        });
+
         // Flatten UD
-        userData.values().forEach(value -> value.flatten(resPath));
+        userData.values().forEach(value -> value.flatten(resPath, tracker));
     }
 
     public ContentType getContentType() {

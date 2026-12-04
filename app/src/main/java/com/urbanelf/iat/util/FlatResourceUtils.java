@@ -20,8 +20,11 @@
 package com.urbanelf.iat.util;
 
 import com.urbanelf.iat.Core;
+import com.urbanelf.iat.content.writer.WriterTracker;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -35,40 +38,20 @@ public final class FlatResourceUtils {
 
     private FlatResourceUtils() {} // prevent instantiation
 
-    public static String flattenResource(String url, Path resPath, ResourceType resourceType) {
-        return flattenResource(url, resPath, resourceType, true);
+    public static String flattenResource(String url, Path resPath, ResourceType resourceType, WriterTracker tracker) {
+        return flattenResource(url, resPath, resourceType, tracker, true);
     }
 
-    public static String flattenResource(String url, Path resPath, ResourceType resourceType, boolean fallbackToUrl) {
+    public static String flattenResource(String url, Path resPath, ResourceType resourceType, WriterTracker tracker, boolean fallbackToUrl) {
         String resourceName = URLUtils.getResourceName(url);
         Path dstPath = resPath.resolve(resourceName);
         // Do not download resource if it already exists
         if (!Files.exists(dstPath)) {
-            HttpClient client = HttpClient.newBuilder()
-                    .followRedirects(HttpClient.Redirect.NORMAL)
-                    .build();
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .build();
             try {
-                HttpResponse<Path> response =
-                        client.send(request, HttpResponse.BodyHandlers.ofFile(dstPath));
-
-                int responseCode = response.statusCode();
-                String contentType = response.headers()
-                        .firstValue("Content-Type")
-                        .orElse("");
-
-                // Verify content is correct and is complete
-                if (fallbackToUrl && responseCode != 200
-                        || !contentType.toLowerCase().startsWith(resourceType.contentPrefix)
-                        || Files.size(dstPath) == 0) {
-                    Core.warning(TAG, "Failed to flatten: '" + url + "' (response: " + responseCode + "); falling back to URL");
-                    Files.deleteIfExists(dstPath); // remove empty, error, or non-image output
+                if (!downloadResource(url, dstPath, resourceType, tracker)) {
+                    // method returns false when an issue occurred
                     return url;
                 }
-                Core.info(TAG, "Flattened '" + url + "' (response: " + responseCode + ")");
             } catch (IOException | InterruptedException e) {
                 Core.error(TAG, "Error flattening resource at '" + url + "' to " + resPath + "; falling back to URL", e);
                 return url;
@@ -78,6 +61,67 @@ public final class FlatResourceUtils {
         }
         // Returns a relative path to the resource (useful inside the HTML templates)
         return Paths.get("..", resPath.getFileName().toString(), resourceName).toString();
+    }
+
+    private static boolean downloadResource(String url, Path dstPath, ResourceType resourceType, WriterTracker tracker) throws IOException, InterruptedException {
+        HttpClient client = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .build();
+
+        HttpResponse<InputStream> response =
+                client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+
+        // Collect info
+        String contentType = response.headers()
+                .firstValue("Content-Type")
+                .orElse("");
+        int responseCode = response.statusCode();
+        long totalBytes = response.headers()
+                .firstValueAsLong("Content-Length")
+                .orElse(-1);
+
+        // Early exit cases
+        if (!contentType.toLowerCase().startsWith(resourceType.contentPrefix)) {
+            Core.warning(TAG, "Failed to flatten: '" + url + "': bad ContentType '" + contentType + "' (response: " + responseCode + "); falling back to URL");
+            return false;
+        }
+        // Do not accept partial content, for example
+        if (responseCode != 200) {
+            Core.warning(TAG, "Failed to flatten: '" + url + "' (response: " + responseCode + "); falling back to URL");
+            return false;
+        }
+
+        // TODO: Add check here for CONFIG option of a megabyte limit per file
+
+        try (InputStream in = response.body();
+             OutputStream out = Files.newOutputStream(dstPath)) {
+
+            byte[] buffer = new byte[8192];
+            long bytesRead = 0;
+            int count;
+
+            while ((count = in.read(buffer)) != -1) {
+                out.write(buffer, 0, count);
+                bytesRead += count;
+
+                // Update tracker
+                tracker.downloadUpdate(bytesRead, totalBytes);
+            }
+        }
+
+        // Verify content is correct and is complete
+        if (Files.size(dstPath) == 0) {
+            Core.warning(TAG, "Failed to flatten: '" + url + "': file empty (response: " + responseCode + "); falling back to URL");
+            Files.deleteIfExists(dstPath); // remove empty
+            return false;
+        }
+
+        Core.info(TAG, "Flattened '" + url + "' (response: " + responseCode + ")");
+        return true;
     }
 
     public enum ResourceType {

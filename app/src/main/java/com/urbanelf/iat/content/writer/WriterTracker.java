@@ -23,5 +23,7 @@ public interface WriterTracker {
     void maximumCalculated(long maximum);
     void progressChanged(long current);
     void messageUpdate(String message);
+    void hintUpdate(String hint);
+    void downloadUpdate(long bytes, long totalBytes);
     void completed();
 }

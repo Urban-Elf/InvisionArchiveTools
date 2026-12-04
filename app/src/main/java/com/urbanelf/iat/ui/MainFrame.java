@@ -965,39 +965,7 @@ public class MainFrame extends JFrame {
             }
         });
 
-        final Function<IC, Boolean> hasDuplicates = ic -> {
-            // Search for duplicates
-            for (int i = 0; i < communityListModel.getSize(); i++) {
-                Object item = communityListModel.getElementAt(i);
-                if (ic.toString().equals(item.toString())) {
-                    // Do not submit if duplicate is found
-                    return true;
-                }
-            }
-            return false;
-        };
-
-        final Consumer<String> addElementConsumer = url -> {
-            // EOCs
-            if (url.isBlank() || !URLUtils.isURLHTTP(url))
-                return;
-            IC ic;
-            try {
-                ic = ((Version) Objects.requireNonNull(version.getSelectedItem())).getIcClass()
-                        .getDeclaredConstructor(String.class).newInstance(URLUtils.normalizeURLString(field.getText()));
-            } catch (Exception e) {
-                Core.error(TAG, "Failed to construct IC", e);
-                return;
-            }
-
-            // Prevent duplicates
-            if (hasDuplicates.apply(ic))
-                return;
-
-            communityListModel.addElement(ic);
-            field.setText("");
-            errorLabel.setVisible(false);
-        };
+        final Consumer<String> addElementConsumer = getListAddElementConsumer(version, field, errorLabel);
 
         field.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -1134,6 +1102,43 @@ public class MainFrame extends JFrame {
         panelWrapper.add(panel, new GridBagConstraints() {{ this.weightx = 0.5f; this.fill = GridBagConstraints.BOTH; }});
 
         return panelWrapper;
+    }
+
+    private Consumer<String> getListAddElementConsumer(JComboBox<Version> version, JTextField field, JLabel errorLabel) {
+        final Function<IC, Boolean> hasDuplicates = ic -> {
+            // Search for duplicates
+            for (int i = 0; i < communityListModel.getSize(); i++) {
+                Object item = communityListModel.getElementAt(i);
+                if (ic.toString().equals(item.toString())) {
+                    // Do not submit if duplicate is found
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        final Consumer<String> addElementConsumer = url -> {
+            // EOCs
+            if (url.isBlank() || !URLUtils.isURLHTTP(url))
+                return;
+            IC ic;
+            try {
+                ic = ((Version) Objects.requireNonNull(version.getSelectedItem())).getIcClass()
+                        .getDeclaredConstructor(String.class).newInstance(URLUtils.normalizeURLString(field.getText()));
+            } catch (Exception e) {
+                Core.error(TAG, "Failed to construct IC", e);
+                return;
+            }
+
+            // Prevent duplicates
+            if (hasDuplicates.apply(ic))
+                return;
+
+            communityListModel.addElement(ic);
+            field.setText("");
+            errorLabel.setVisible(false);
+        };
+        return addElementConsumer;
     }
 
     private JButton createToggleIconButton(FlatSVGIcon[] icons, int initialIndex) {

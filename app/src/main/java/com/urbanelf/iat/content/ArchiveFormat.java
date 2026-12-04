@@ -23,7 +23,7 @@ import javafx.stage.FileChooser;
 
 public enum ArchiveFormat {
     HTML(new FileChooser.ExtensionFilter("HTML files", "*.html"), "html", true),
-    JSON(new FileChooser.ExtensionFilter("JSON files", "*.json"), "json");
+    JSON(new FileChooser.ExtensionFilter("Raw Archive (Folder)", "*"), "");
 
     private final FileChooser.ExtensionFilter extensionFilter;
     private final String extension;

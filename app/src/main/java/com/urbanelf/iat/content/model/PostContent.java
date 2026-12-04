@@ -19,6 +19,7 @@
 
 package com.urbanelf.iat.content.model;
 
+import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.util.FlatResource;
 import com.urbanelf.iat.util.FlatResourceUtils;
 
@@ -55,11 +56,11 @@ public class PostContent implements Content, FlatResource {
     }
 
     @Override
-    public void flatten(Path resPath) {
+    public void flatten(Path resPath, WriterTracker tracker) {
         // Flatten UD
-        userData.values().forEach(value -> value.flatten(resPath));
+        userData.values().forEach(value -> value.flatten(resPath, tracker));
 
-        // Flatten posts
+        // Flatten posts (NO LONGER RELEVANT, see HTMLWriter e.g.)
         //FIXME: pages.forEach(page ->
         //        page.forEach(post -> post.flatten(resPath)));
     }

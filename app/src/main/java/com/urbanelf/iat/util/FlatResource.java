@@ -19,8 +19,10 @@
 
 package com.urbanelf.iat.util;
 
+import com.urbanelf.iat.content.writer.WriterTracker;
+
 import java.nio.file.Path;
 
 public interface FlatResource {
-    void flatten(Path resPath);
+    void flatten(Path resPath, WriterTracker tracker);
 }

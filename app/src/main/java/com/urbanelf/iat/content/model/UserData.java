@@ -19,6 +19,7 @@
 
 package com.urbanelf.iat.content.model;
 
+import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.util.FlatResource;
 import com.urbanelf.iat.util.FlatResourceUtils;
 
@@ -60,9 +61,9 @@ public class UserData implements FlatResource {
     }
 
     @Override
-    public void flatten(Path resPath) {
+    public void flatten(Path resPath, WriterTracker tracker) {
         // Flatten avatar url (do not fall back to URL in ordinary cases, as avatars change regularly and should be kept local.)
-        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath, FlatResourceUtils.ResourceType.Image, false);
+        avatarUrl = FlatResourceUtils.flattenResource(avatarUrl, resPath, FlatResourceUtils.ResourceType.Image, tracker, false);
     }
 
     @Override

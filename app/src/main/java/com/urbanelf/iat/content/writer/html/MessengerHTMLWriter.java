@@ -70,7 +70,7 @@ public class MessengerHTMLWriter extends HTMLWriter {
         final HashMap<String, UserData> userData = meta.getUserData();
 
         // Process resources (localize avatar paths, etc)
-        meta.flatten(resPath);
+        meta.flatten(resPath, tracker);
 
         // Populate generic fields
         context.setVariable("title", meta.getTitle());
@@ -109,14 +109,10 @@ public class MessengerHTMLWriter extends HTMLWriter {
             tracker.messageUpdate("Writing pages...");
 
             pageParser.parseDirectory(path, page -> {
-                String pagePercentSuffix = "(" + (int) (100L * counter.get() / totalPages) + "%)";
-
                 if (flattenPostRes.get()) {
-                    AtomicInteger i = new AtomicInteger();
                     page.forEach(post -> {
-                        tracker.messageUpdate("Flattening page posts... [" + i.incrementAndGet() + "/" + page.size() + "] " + pagePercentSuffix);
                         tracker.progressChanged(trackerScore.incrementAndGet());
-                        post.flatten(resPath);
+                        post.flatten(resPath, tracker);
                     });
                 }
 
@@ -130,7 +126,10 @@ public class MessengerHTMLWriter extends HTMLWriter {
                 context.setVariable("posts", page);
 
                 // Render page
-                try (BufferedWriter writer = Files.newBufferedWriter(pagePath.resolve(counter.get() + ".html"))) {
+                Path dstPagePath = pagePath.resolve(counter.get() + ".html");
+                tracker.hintUpdate("Render page: '" + dstPagePath.getFileName() + "'");
+
+                try (BufferedWriter writer = Files.newBufferedWriter(dstPagePath)) {
                     engine.process(PAGE_TEMPLATE_PATH, context, writer);
                 } catch (IOException e) {
                     // Smuggle exception
@@ -138,6 +137,7 @@ public class MessengerHTMLWriter extends HTMLWriter {
                 }
 
                 // Tracking score
+                String pagePercentSuffix = "(" + (int) (100L * counter.get() / totalPages) + "%)";
                 tracker.messageUpdate("Writing pages... " + pagePercentSuffix);
                 
                 counter.getAndIncrement();

@@ -20,6 +20,7 @@
 package com.urbanelf.iat.content.model;
 
 import com.urbanelf.iat.content.model.topic.RecommendedPost;
+import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.util.FlatResource;
 
 import org.json.JSONObject;
@@ -39,8 +40,8 @@ public class Reactions implements FlatResource {
     }
 
     @Override
-    public void flatten(Path resPath) {
-        reactions.forEach(reaction -> reaction.flatten(resPath));
+    public void flatten(Path resPath, WriterTracker tracker) {
+        reactions.forEach(reaction -> reaction.flatten(resPath, tracker));
     }
 
     public String getOverview() {
