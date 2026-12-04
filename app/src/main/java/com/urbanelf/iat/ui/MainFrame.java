@@ -253,11 +253,6 @@ public class MainFrame extends JFrame {
     private JMenu createSessionMenu() {
         final JMenu menu = new JMenu("Session");
 
-        menu.add(new JMenuItem("Settings") {
-            {
-                addActionListener(e -> Configuration.showDialog(this));
-            }
-        });
         menu.addSeparator();
         menu.add(new JMenuItem("Load Credential") {
             {
@@ -275,17 +270,32 @@ public class MainFrame extends JFrame {
                 addActionListener(e -> CredentialManager.showDeleteCredentialDialog(this));
             }
         });
+        return menu;
+    }
+
+    private JMenu createFileMenu() {
+        final JMenu menu = new JMenu("File");
+
+        menu.add(new JMenuItem("Settings") {
+            {
+                addActionListener(e -> Configuration.showDialog(this));
+            }
+        });
         menu.addSeparator();
         menu.add(new JMenuItem("Quit") {
             {
                 addActionListener(e -> System.exit(0));
             }
         });
+
         return menu;
     }
 
     private JMenuBar createMenuBar() {
         final JMenuBar menuBar = new JMenuBar();
+
+        // File
+        menuBar.add(createFileMenu());
 
         // Session
         menuBar.add(createSessionMenu());
