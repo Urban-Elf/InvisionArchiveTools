@@ -30,6 +30,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 
 from .ic import *
+from .options import LaunchOptions
 from .state.worker_state import *
 from .. import file_tree
 from .. import main
@@ -72,12 +73,13 @@ class RefreshSpec(serializable.JSONSerializable):
         return None
 
 class ICWorker(threading.Thread):
-    def __init__(self, worker_id: str, ic: IC, worker_type: WorkerType, output_dir: Path, credential_key=None):
+    def __init__(self, worker_id: str, ic: IC, worker_type: WorkerType, output_dir: Path, launch_options: LaunchOptions=None, credential_key=None):
         super().__init__(name=worker_id)
         self.worker_id = worker_id
         self.ic = ic
         self.worker_type = worker_type
         self.output_dir = output_dir
+        self.launch_options: LaunchOptions = launch_options
         self.credential_key = credential_key
         self.stored_r_spec: RefreshSpec = None
         self._r_spec: RefreshSpec = None
@@ -99,7 +101,7 @@ class ICWorker(threading.Thread):
         return RefreshSpec.deserialize(refresh_spec_path)
 
     @classmethod
-    def load_from_spec(cls, worker_id: str, ic: IC, r_spec: RefreshSpec, input_dir: Path, refreshing: bool=False, credential_key=None):
+    def load_from_spec(cls, worker_id: str, ic: IC, r_spec: RefreshSpec, input_dir: Path, refreshing: bool=False, launch_options=None, credential_key=None):
         # Construct from spec
         worker = cls._load_from_spec(worker_id, ic, input_dir)
         if not isinstance(worker, ICWorker):
@@ -107,6 +109,7 @@ class ICWorker(threading.Thread):
         worker._r_spec = r_spec
         worker.stored_r_spec = r_spec
         worker._refreshing = refreshing
+        worker.launch_options = launch_options
         worker.credential_key = credential_key
         return worker
 
@@ -162,7 +165,7 @@ class ICWorker(threading.Thread):
             util.log(util.LogLevel.INFO, "Starting chromedriver...")
             try:
                 # Attempt to start the browser
-                self.driver: IC_ChromeDriver = create_chromedriver(self)
+                self.driver: IC_ChromeDriver = create_chromedriver(self, launch_options=self.launch_options)
                 # Shutdown if a checked failure occurred in initialization
                 if not self.driver.is_initialized():
                     self.shutdown()
@@ -289,12 +292,12 @@ class ICWorker(threading.Thread):
             .add_data("progress", progress))
 
 class IC4Worker(ICWorker):
-    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir, credential_key=None):
-        super().__init__(worker_id, ic, worker_type, output_dir, credential_key)
+    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir, launch_options=None, credential_key=None):
+        super().__init__(worker_id, ic, worker_type, output_dir, launch_options, credential_key)
 
 class IC5Worker(ICWorker):
-    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir, credential_key=None):
-        super().__init__(worker_id, ic, worker_type, output_dir, credential_key)
+    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir, launch_options=None, credential_key=None):
+        super().__init__(worker_id, ic, worker_type, output_dir, launch_options, credential_key)
 
 from .ic_chromedriver import IC_ChromeDriver
 import shutil
@@ -319,15 +322,27 @@ def find_chrome_binary():
 
     return None
 
-def create_chromedriver(ic_worker: ICWorker) -> IC_ChromeDriver:
+def create_chromedriver(ic_worker: ICWorker, launch_options: LaunchOptions) -> IC_ChromeDriver:
     options = undetected_chromedriver.ChromeOptions()
     options.add_argument("--disable-infobars")
 
-    chrome_path = find_chrome_binary()
-    if chrome_path:
-        options.binary_location = chrome_path
+    browser_path = find_chrome_binary()
+    driver_path = None
 
-    driver = IC_ChromeDriver(ic_worker=ic_worker, options=options)
+    if launch_options:
+        # Set Chrome path if found
+        if launch_options.chrome_path:
+            browser_path = launch_options.chrome_path
+            util.log(util.LogLevel.INFO, f"Using Chrome binary from launch options: {browser_path}")
+
+        # Set driver path if provided in launch options
+        if launch_options.driver_path:
+            driver_path = launch_options.driver_path
+            util.log(util.LogLevel.INFO, f"Using ChromeDriver from launch options: {driver_path}")
+    else:
+        util.log(util.LogLevel.INFO, f"No LaunchOptions to load (NoneType)")
+
+    driver = IC_ChromeDriver(ic_worker=ic_worker, options=options, driver_executable_path=driver_path, browser_executable_path=browser_path)
 
     if driver.is_initialized():
         # Get screen width and height

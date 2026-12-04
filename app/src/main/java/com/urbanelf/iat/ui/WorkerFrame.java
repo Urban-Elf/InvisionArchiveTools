@@ -26,10 +26,12 @@ import com.urbanelf.iat.content.parser.ParserDispatcher;
 import com.urbanelf.iat.ic.IC;
 import com.urbanelf.iat.ic.ICWorkerState;
 import com.urbanelf.iat.proto.ClientPacket;
+import com.urbanelf.iat.proto.LaunchOptions;
 import com.urbanelf.iat.proto.PythonServer;
 import com.urbanelf.iat.proto.ServerPacket;
 import com.urbanelf.iat.proto.constants.ClientSA;
 import com.urbanelf.iat.proto.constants.WorkerType;
+import com.urbanelf.iat.util.Configuration;
 import com.urbanelf.iat.util.HashUtils;
 import com.urbanelf.iat.util.LocalStorage;
 
@@ -50,6 +52,8 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -311,6 +315,17 @@ public class WorkerFrame extends JFrame {
 
         // Set initial state
         setState(ICWorkerState.CONNECTING);
+
+        // Construct LaunchOptions and send immediately before launching
+        AtomicReference<String> driverPath = new AtomicReference<>();
+        Configuration.loadSetting(Configuration.MANUAL_CHROMEDRIVER_PATH, String.class, driverPath::set);
+        AtomicReference<String> chromePath = new AtomicReference<>();
+        Configuration.loadSetting(Configuration.MANUAL_CHROME_PATH, String.class, chromePath::set);
+
+        LaunchOptions options = new LaunchOptions(driverPath.get(), chromePath.get());
+
+        PythonServer.writePacket(new ClientPacket(ClientSA.UPDATE_LAUNCH_OPTIONS)
+                .addData("options", options.toJson()));
 
         final String outputDirName = HashUtils.hashMD5(Long.toString(System.currentTimeMillis()));
 

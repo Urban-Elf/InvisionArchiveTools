@@ -45,7 +45,8 @@ from .worker import ic_worker
 from .worker.v4 import messenger_worker
 from .worker.v4 import topic_worker
 from . import proto_model
-from .worker.ic import IC, get_ic_by_version, validate_version
+from .worker.ic import get_ic_by_version, validate_version
+from .worker.options import LaunchOptions
 
 DEBUG = False
 SINGLE_WORKER = False
@@ -82,9 +83,10 @@ ACTIVE_WORKERS = dict()
 ACTIVE_WORKERS_LOCK = threading.Lock()
 
 CREDENTIAL_KEY = None
+LAUNCH_OPTIONS: LaunchOptions = None
 
 def process_client_packet(packet: proto_model.ClientPacket) -> bool:
-    global CREDENTIAL_KEY
+    global CREDENTIAL_KEY, LAUNCH_OPTIONS
 
     """
     Returns true if server should terminate
@@ -105,18 +107,13 @@ def process_client_packet(packet: proto_model.ClientPacket) -> bool:
 
     elif packet.shared_action == proto_model.ClientSA.REFRESH_WORKER:
         _worker = get_worker_by_uuid(packet.worker_id)
-        if (_worker == None):
+        if _worker is None:
             return False
         # Obtain stored refresh spec from worker
         r_spec = _worker.get_stored_refresh_spec()
         if r_spec is None:
             util.log(util.LogLevel.WARNING, "Worker UUID " + packet.worker_id + " has no stored refresh spec. Cannot refresh.")
             return False
-        # Create a packet with existing data (kind of hacky, but works)
-        #_spec = get_worker_spec_by_class(_worker.__class__)
-        # FIXME: version should be obtained from IC_VERSION_MAP not _spec.
-        #_dummy_packet = proto_model.ClientPacket("""{"shared_action":"%s", "data":{"ic":{"root_url":"%s","version":%s},"worker_type":"%s"}}"""
-        #                                  % (shared_constants.ClientSA.DUMMY.name, _worker.ic.root_url, _spec["version"], _spec["type"].name))
         # clone before worker shutdown
         input_dir = Path(_worker.output_dir)
         # Shutdown worker (thread joined to main), do NOT remove from ACTIVE_WORKERS (callback=False)
@@ -126,7 +123,7 @@ def process_client_packet(packet: proto_model.ClientPacket) -> bool:
 
     elif packet.shared_action == proto_model.ClientSA.STATE_INPUT:
         _worker = get_worker_by_uuid(packet.worker_id)
-        if (_worker == None):
+        if _worker is None:
             return False
         # Update client object
         _worker.set_client_object(packet.data["client_object"])
@@ -134,6 +131,9 @@ def process_client_packet(packet: proto_model.ClientPacket) -> bool:
     elif packet.shared_action == proto_model.ClientSA.CREDENTIAL_LOADED:
         CREDENTIAL_KEY = packet.data["key"]
         util.log(util.LogLevel.INFO, "Updated credential.")
+    elif packet.shared_action == proto_model.ClientSA.UPDATE_LAUNCH_OPTIONS:
+        LAUNCH_OPTIONS = LaunchOptions(packet.data["options"])
+        util.log(util.LogLevel.INFO, "Updated launch options.")
     elif packet.shared_action == proto_model.ClientSA.TERMINATE_WORKER:
         terminate_worker(packet.worker_id)
     elif packet.shared_action == proto_model.ClientSA.TERMINATE:
@@ -152,7 +152,7 @@ def dispatch_worker(packet: proto_model.ClientPacket, spec_input_dir=None, exist
     _worker_type = None
 
     r_spec = None
-    if (spec_input_dir is not None):
+    if spec_input_dir is not None:
         r_spec = ic_worker.ICWorker.load_refresh_spec(spec_input_dir)
         assert r_spec is not None, "Failed to load refresh spec from " + str(spec_input_dir)
         _ic = r_spec.ic
@@ -199,12 +199,12 @@ def dispatch_worker(packet: proto_model.ClientPacket, spec_input_dir=None, exist
         
         # If REFRESH packet invoked this method, this argument was included
         refreshing = existing_uuid is not None
-        _worker = worker_class.load_from_spec(_uuid, _ic, r_spec, spec_input_dir, refreshing=refreshing, credential_key=CREDENTIAL_KEY)
+        _worker = worker_class.load_from_spec(_uuid, _ic, r_spec, spec_input_dir, refreshing=refreshing, launch_options=LAUNCH_OPTIONS, credential_key=CREDENTIAL_KEY)
     else:
         assert not Path(packet.data["output_dir"]).is_absolute(), "output_dir cannot be absolute"
         output_dir: Path = file_tree.EXPORT_PATH / packet.data["output_dir"]
         output_dir.mkdir(parents=True, exist_ok=True)
-        _worker: ic_worker.ICWorker = WORKER_VERSION_MAP[_worker_type][_version](_uuid, _ic, output_dir, credential_key=CREDENTIAL_KEY)
+        _worker: ic_worker.ICWorker = WORKER_VERSION_MAP[_worker_type][_version](_uuid, _ic, output_dir, launch_options=LAUNCH_OPTIONS, credential_key=CREDENTIAL_KEY)
 
     if spec_input_dir is not None and existing_uuid is not None:
         # Refreshing worker, do NOT remove from ACTIVE_WORKERS on shutdown
@@ -241,7 +241,7 @@ def terminate_worker(uuid, callback: bool=True, refreshing: bool=False):
         util.log(util.LogLevel.WARNING, "Error shutting down worker: ", error_trace=True)
 
 def get_worker_by_uuid(uuid: str) -> ic_worker.ICWorker:
-    if uuid == None:
+    if uuid is None:
         return None
     with ACTIVE_WORKERS_LOCK:
         if ACTIVE_WORKERS.__contains__(uuid):
@@ -267,7 +267,7 @@ def main(args: list[str]):
         util.log(util.LogLevel.WARNING, "CERTIFI not found in server installation.")
     chrome_path = undetected_chromedriver.find_chrome_executable()
     if chrome_path is not None:
-        util.log(util.LogLevel.INFO, "ChromeDriver path: " + chrome_path)
+        util.log(util.LogLevel.INFO, "Default ChromeDriver path: " + chrome_path)
     else:
         util.log(util.LogLevel.WARNING, "ChromeDriver not present on this system.")
 

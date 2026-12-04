@@ -59,8 +59,8 @@ def locate_input_page(directory: Path) -> int:
 
 
 class MessengerWorkerV4(IC4Worker):
-    def __init__(self, worker_id, ic, output_dir, credential_key=None):
-        super().__init__(worker_id, ic, WorkerType.MESSENGER_WORKER, output_dir, credential_key)
+    def __init__(self, worker_id, ic, output_dir, launch_options=None, credential_key=None):
+        super().__init__(worker_id, ic, WorkerType.MESSENGER_WORKER, output_dir, launch_options=launch_options, credential_key=credential_key)
         self.post_count = PostCount(0)
         self.page = 1
         self.metadata: MessengerMeta = None

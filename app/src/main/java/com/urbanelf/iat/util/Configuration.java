@@ -25,16 +25,22 @@ import com.urbanelf.iat.ui.Fonts;
 
 import org.json.JSONObject;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
+import java.io.File;
 import java.util.function.Consumer;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 
 public class Configuration {
     private static final String TAG = Configuration.class.getSimpleName();
@@ -43,6 +49,8 @@ public class Configuration {
     public static final String DO_CREDENTIAL_LOAD_PROMPT = "do_credential_load_prompt";
     public static final String AUTO_PURGE_LOGS = "auto_purge_logs";
     public static final String DEBUG_MODE = "debug_mode";
+    public static final String MANUAL_CHROMEDRIVER_PATH = "manual_chromedriver_path";
+    public static final String MANUAL_CHROME_PATH = "manual_chrome_path";
 
     public static void showDialog(Component parent) {
         UIUtils.executeOnSwingThread(() -> {
@@ -58,11 +66,16 @@ public class Configuration {
             JCheckBox debugMode = new JCheckBox("Debug Mode", false);
             debugMode.addActionListener(event -> saveSetting(DEBUG_MODE, debugMode.isSelected()));
 
+            JTextField driverPath = new JTextField(15);
+            JTextField chromePath = new JTextField(15);
+
             // Load settings
             loadSetting(KEEP_POST_RES_LOCAL, Boolean.class, keepPostResLocal::setSelected);
             loadSetting(DO_CREDENTIAL_LOAD_PROMPT, Boolean.class, doCredentialLoadPrompt::setSelected);
             loadSetting(AUTO_PURGE_LOGS, Boolean.class, autoPurgeLogs::setSelected);
             loadSetting(DEBUG_MODE, Boolean.class, debugMode::setSelected);
+            loadSetting(MANUAL_CHROMEDRIVER_PATH, String.class, driverPath::setText);
+            loadSetting(MANUAL_CHROME_PATH, String.class, chromePath::setText);
 
             // Construct panel
             JPanel mainPanel = new JPanel();
@@ -105,11 +118,67 @@ public class Configuration {
                     encrypted credential system (<b>Session -> Set Login Credential</b>). (Default: Disabled)
                     </body></html>"""));
 
+            JPanel driverPanel = createFieldPanel("Manual ChromeDriver Path:", driverPath);
+            JPanel chromePanel = createFieldPanel("Manual Chrome Path:", chromePath);
+
+            // Merge into layout
+            mainPanel.add(Box.createVerticalStrut(8));
+            mainPanel.add(driverPanel);
+            mainPanel.add(Box.createVerticalStrut(4));
+            mainPanel.add(createInfoLabel("""
+                    <html><body style='width: 400px'>
+                    <b>WARNING: This option has the potential to break archiving.</b>
+                    Path to a ChromeDriver executable. This option is meant to be used when
+                    the app is not functioning (unable to acquire a working ChromeDriver for
+                    your particular OS or architecture). If the path is invalid or left empty,
+                    automatic obtaining will be used. (Default: [empty], recommended)
+                    </body></html>"""));
+            mainPanel.add(Box.createVerticalStrut(8));
+            mainPanel.add(chromePanel);
+            mainPanel.add(Box.createVerticalStrut(4));
+            mainPanel.add(createInfoLabel("""
+                    <html><body style='width: 400px'>
+                    <b>WARNING: This option has the potential to break archiving.</b>
+                    Path to a Chrome-based browser executable. This option allows for
+                    using browsers like Brave. If the path is invalid or left empty,
+                    Chrome will be used and assumed installed.
+                    (Default: [empty], recommended)
+                    </body></html>"""));
+
             // Show dialog
             JOptionPane.showMessageDialog(
-                    parent, mainPanel, "Settings",
+                    parent, new JScrollPane(mainPanel) {
+                        {
+                            getVerticalScrollBar().setUnitIncrement(Core.SCROLL_UNIT_INCREMENT);
+                            getVerticalScrollBar().setBlockIncrement(Core.SCROLL_BLOCK_INCREMENT);
+                            setPreferredSize(new Dimension(getPreferredSize().width + 20, 400));
+                        }
+                    }, "Settings",
                     JOptionPane.PLAIN_MESSAGE);
+
+            saveSetting(MANUAL_CHROMEDRIVER_PATH, driverPath.getText());
+            saveSetting(MANUAL_CHROME_PATH, chromePath.getText());
         });
+    }
+
+    private static JPanel createFieldPanel(String text, JTextField field) {
+        JPanel panel = new JPanel(new BorderLayout(8, 0));
+        panel.add(new JLabel(text), BorderLayout.WEST);
+        panel.add(field, BorderLayout.CENTER);
+        panel.add(new JButton("Choose...") {
+            {
+                addActionListener(event -> {
+                    File file = Core.openFile("Choose executable path");
+                    if (file != null)
+                        field.setText(file.getAbsolutePath());
+                });
+            }
+        }, BorderLayout.EAST);
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height)
+        );
+        return panel;
     }
 
     private static JLabel createInfoLabel(String text) {

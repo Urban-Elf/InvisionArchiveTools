@@ -28,6 +28,8 @@ class ClientSA(Enum):
     STATE_INPUT = auto()
     # data[credential]
     CREDENTIAL_LOADED = auto()
+    # data[options]
+    UPDATE_LAUNCH_OPTIONS = auto()
     # worker_id
     TERMINATE_WORKER = auto()
     # <none>
