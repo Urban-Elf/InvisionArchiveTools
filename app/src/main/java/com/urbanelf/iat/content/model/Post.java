@@ -47,11 +47,20 @@ public class Post implements FlatResource {
     public void flatten(Path resPath) {
         Document document = Jsoup.parse(content);
 
-        for (Element image : document.select("img[src]")) {
-            String newPath = FlatResourceUtils.flattenResource(image.attr("src"), resPath, FlatResourceUtils.ResourceType.Image);
-            image.attr("src", newPath);
-        }
+        for (Element link : document.select("a:has(img)")) {
+            String newPath = null;
+            
+            for (Element image : link.select("img[src]")) {
+                // Works fine here to assign every time since there should only be one image in an <a> element
+                newPath = FlatResourceUtils.flattenResource(image.attr("src"), resPath, FlatResourceUtils.ResourceType.Image);
+                image.attr("src", newPath);
+            }
 
+            if (newPath != null) {
+                link.attr("href", newPath);
+            }
+        }
+        
         // Update post content
         content = document.html();
     }
