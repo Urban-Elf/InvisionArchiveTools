@@ -90,7 +90,7 @@ public class MessengerHTMLWriter extends HTMLWriter {
         AtomicLong trackerScore = new AtomicLong();
         long trackerScoreTotal = totalPages + 1; // +1 is res copy & index render
         // Check if resource flattening is enabled, and add the post per page count to progress updates
-        AtomicBoolean flattenPostRes = new AtomicBoolean();
+        AtomicBoolean flattenPostRes = new AtomicBoolean(true);
         Configuration.loadSetting(Configuration.KEEP_POST_RES_LOCAL, Boolean.class, flattenPostRes::set);
         if (flattenPostRes.get()) {
             trackerScoreTotal += totalPostCount;
