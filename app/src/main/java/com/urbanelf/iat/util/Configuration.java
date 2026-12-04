@@ -54,7 +54,7 @@ public class Configuration {
 
     public static void showDialog(Component parent) {
         UIUtils.executeOnSwingThread(() -> {
-            JCheckBox keepPostResLocal = new JCheckBox("Keep Post Resources Local", false);
+            JCheckBox keepPostResLocal = new JCheckBox("Keep Post Resources Local", true);
             keepPostResLocal.addActionListener(event -> saveSetting(KEEP_POST_RES_LOCAL, keepPostResLocal.isSelected()));
 
             JCheckBox doCredentialLoadPrompt = new JCheckBox("Ask For Credential Before Archiving", true);
@@ -86,7 +86,7 @@ public class Configuration {
                     <html><body style='width: 400px'>
                     May drastically increase size of your archives. When enabled,
                     images that were inserted into archived posts will be downloaded
-                    into the archive, making them fully independent from the Internet. (Default: Disabled)
+                    into the archive, making them fully independent from the Internet. (Default: Enabled)
                     </body></html>"""));
             mainPanel.add(Box.createVerticalStrut(8));
             mainPanel.add(doCredentialLoadPrompt);
