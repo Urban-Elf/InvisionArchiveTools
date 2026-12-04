@@ -253,7 +253,6 @@ public class MainFrame extends JFrame {
     private JMenu createSessionMenu() {
         final JMenu menu = new JMenu("Session");
 
-        menu.addSeparator();
         menu.add(new JMenuItem("Load Credential") {
             {
                 addActionListener(e -> CredentialManager.showLoadCredentialDialog(this));
