@@ -22,6 +22,7 @@ package com.urbanelf.iat.ui;
 import com.urbanelf.iat.Core;
 import com.urbanelf.iat.content.model.Meta;
 import com.urbanelf.iat.content.model.RefreshSpec;
+import com.urbanelf.iat.content.model.UserData;
 import com.urbanelf.iat.content.parser.ArchiveParseException;
 import com.urbanelf.iat.content.parser.ContentSpec;
 import com.urbanelf.iat.content.parser.ParserDispatcher;
@@ -35,6 +36,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -54,10 +56,6 @@ public class ArchiveRecoverer {
     private static final String TAG = ArchiveRecoverer.class.getSimpleName();
 
     public static void processOrphanedArchives(JFrame frame, Path path, @Nonnull TriConsumer<CompletableFuture<Void>, RefreshSpec, Path> loadableConsumer, @Nullable Consumer<Boolean> onCompleted) {
-        //AtomicBoolean orphansSkipped = new AtomicBoolean();
-        // ^ return this to determine whether a worker can be launched from the buttons
-
-        // Handle unexported archives
 
         SwingWorker<Boolean, Void> worker = new SwingWorker<>() {
             @Override
@@ -66,9 +64,9 @@ public class ArchiveRecoverer {
 
                 try {
                     final List<Path> paths;
-                    try (Stream<Path> walk = Files.walk(path)) {
-                        paths = walk
-                                .filter(p -> Files.isDirectory(p) && p != FileTree.getExportPath())
+                    try (Stream<Path> list = Files.list(path)) {
+                        paths = list.filter(Files::isDirectory)
+                                .filter(p -> !p.equals(FileTree.getExportPath()))
                                 .sorted(Comparator.reverseOrder())
                                 .toList();
                     }
@@ -103,7 +101,14 @@ public class ArchiveRecoverer {
                         }
 
                         if (meta != null) {
+                            String members = "";
+                            HashMap<String, UserData> userData = meta.getUserData();
+                            if (userData != null) {
+                                members = String.join(", ", meta.getUserData().keySet());
+                            }
+
                             metaMessage.set("Title: \"" + meta.getTitle() + "\"\n"
+                                    + (members.isEmpty() ? "" : "Members: " + members + "\n")
                                     + "Type: " + meta.getContentType().getTitle());
                         }
 
