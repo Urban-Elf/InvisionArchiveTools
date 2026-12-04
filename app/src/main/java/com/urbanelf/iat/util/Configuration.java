@@ -20,6 +20,8 @@
 package com.urbanelf.iat.util;
 
 import com.urbanelf.iat.Core;
+import com.urbanelf.iat.ui.Colors;
+import com.urbanelf.iat.ui.Fonts;
 
 import org.json.JSONObject;
 
@@ -44,7 +46,6 @@ public class Configuration {
 
     public static void showDialog(Component parent) {
         UIUtils.executeOnSwingThread(() -> {
-
             JCheckBox keepPostResLocal = new JCheckBox("Keep Post Resources Local", false);
             keepPostResLocal.addActionListener(event -> saveSetting(KEEP_POST_RES_LOCAL, keepPostResLocal.isSelected()));
 
@@ -117,9 +118,9 @@ public class Configuration {
                 Color foreground;
 
                 if (ThemeManager.isDark()) {
-                    foreground = Color.decode("#8c8c8c");
+                    foreground = Colors.INFOTEXT_THEME_DARK;
                 } else {
-                    foreground = Color.decode("#737373");
+                    foreground = Colors.INFOTEXT_THEME_LIGHT;
                 }
 
                 setForeground(foreground);

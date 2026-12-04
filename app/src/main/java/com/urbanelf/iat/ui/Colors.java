@@ -22,8 +22,12 @@ package com.urbanelf.iat.ui;
 import java.awt.Color;
 
 public class Colors {
-    public static final Color ERROR_RED = new Color(228, 70, 62);
-
     private Colors() {
     }
+
+    public static final Color ERROR_RED = new Color(228, 70, 62);
+
+    public static final Color INFOTEXT_THEME_DARK = new Color(140, 140, 140);
+    public static final Color INFOTEXT_THEME_LIGHT = new Color(115, 115, 115);
+
 }
