@@ -84,3 +84,6 @@ def log(level: LogLevel, message: str, error_trace: bool=False):
     
 def to_json(obj: dict):
     return json.dumps(obj, ensure_ascii=False)
+
+def is_macos():
+    return sys.platform == "darwin"
