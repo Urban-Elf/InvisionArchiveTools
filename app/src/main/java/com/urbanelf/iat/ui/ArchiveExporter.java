@@ -188,7 +188,7 @@ public class ArchiveExporter {
                             });
                         };
 
-                        if (format == ArchiveFormat.JSON) {
+                        if (format == ArchiveFormat.RAW) {
                             // Edge case: copy archive folder (contents already stored as JSON)
                             Files.copy(spec.path(), dstPath);
                             outputPath.set(dstPath);

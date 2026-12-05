@@ -22,18 +22,20 @@ package com.urbanelf.iat.content;
 import javafx.stage.FileChooser;
 
 public enum ArchiveFormat {
-    HTML(new FileChooser.ExtensionFilter("HTML files", "*.html"), "html", true),
-    JSON(new FileChooser.ExtensionFilter("Raw Archive (Folder)", "*"), "");
+    HTML("HTML", new FileChooser.ExtensionFilter("HTML files", "*.html"), "html", true),
+    RAW("Raw Archive (Folder)", null, "");
 
+    private final String name;
     private final FileChooser.ExtensionFilter extensionFilter;
     private final String extension;
     private final boolean recommended;
 
-    ArchiveFormat(FileChooser.ExtensionFilter extensionFilter, String extension) {
-        this(extensionFilter, extension, false);
+    ArchiveFormat(String name, FileChooser.ExtensionFilter extensionFilter, String extension) {
+        this(name, extensionFilter, extension, false);
     }
 
-    ArchiveFormat(FileChooser.ExtensionFilter extensionFilter, String extension, boolean recommended) {
+    ArchiveFormat(String name, FileChooser.ExtensionFilter extensionFilter, String extension, boolean recommended) {
+        this.name = name;
         this.extensionFilter = extensionFilter;
         this.extension = extension;
         this.recommended = recommended;
@@ -49,6 +51,6 @@ public enum ArchiveFormat {
 
     @Override
     public String toString() {
-        return super.toString() + (recommended ? " (recommended)" : "");
+        return name + (recommended ? " (recommended)" : "");
     }
 }
