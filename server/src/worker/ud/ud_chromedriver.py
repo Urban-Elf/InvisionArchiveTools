@@ -51,6 +51,8 @@ from undetected_chromedriver.webelement import UCWebElement
 from undetected_chromedriver.webelement import WebElement
 
 
+from ...file_tree import LOG_PATH
+
 __all__ = (
     "Chrome",
     "ChromeOptions",
@@ -463,7 +465,8 @@ class Chrome(selenium.webdriver.chrome.webdriver.WebDriver):
 
 
         service = selenium.webdriver.chromium.service.ChromiumService(
-            self.patcher.executable_path
+            executable_path=self.patcher.executable_path,
+            log_output=LOG_PATH / "chromedriver.log"
         )
 
         super(Chrome, self).__init__(
