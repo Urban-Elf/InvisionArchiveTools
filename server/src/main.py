@@ -267,9 +267,9 @@ def main(args: list[str]):
         util.log(util.LogLevel.WARNING, "CERTIFI not found in server installation.")
     chrome_path = undetected_chromedriver.find_chrome_executable()
     if chrome_path is not None:
-        util.log(util.LogLevel.INFO, "Default ChromeDriver path: " + chrome_path)
+        util.log(util.LogLevel.INFO, "Default Chrome path: " + chrome_path)
     else:
-        util.log(util.LogLevel.WARNING, "ChromeDriver not present on this system.")
+        util.log(util.LogLevel.WARNING, "Chrome not present on this system.")
 
     util.log(util.LogLevel.INFO, "IAT server started successfully.")
     if DEBUG:
