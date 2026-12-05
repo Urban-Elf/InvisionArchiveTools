@@ -246,7 +246,10 @@ class ICWorker(threading.Thread):
             if self.refresh_event.is_set():
                 util.log(util.LogLevel.INFO, "Refresh event set, suppressing error state changes (not relevant).")
             else:
-                self.set_state(SharedState.TIMEOUT_EXCEPTION)
+                if self.stored_r_spec is not None:
+                    self.set_state(SharedState.TIMEOUT_EXCEPTION)
+                else:
+                    self.set_state(SharedState.TIMEOUT_EXCEPTION_NO_R_SPEC)
         except BaseException:
             util.log(util.LogLevel.FATAL, "An internal error occurred: ", error_trace=True)
             if self.refresh_event.is_set():

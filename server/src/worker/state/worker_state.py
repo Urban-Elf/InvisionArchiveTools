@@ -73,10 +73,13 @@ class SharedState:
                                         hint="This occurs when your computer locks/sleeps.",
                                      button_configs=[ButtonConfig("Refresh", shared_action=shared_constants.ButtonCallbackSA.REFRESH),
                                                      ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.SAVE_AND_QUIT)])
-    TIMEOUT_EXCEPTION = ICWorkerState(note="Operation timed out. Progress saved.",
+    TIMEOUT_EXCEPTION = ICWorkerState(note="Operation timed out. Retry?",
                                       hint="The network or website may be slow.",
-                                        button_configs=[ButtonConfig("Refresh", shared_action=shared_constants.ButtonCallbackSA.REFRESH),
+                                        button_configs=[ButtonConfig("Retry", shared_action=shared_constants.ButtonCallbackSA.REFRESH),
                                                          ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.SAVE_AND_QUIT)])
+    TIMEOUT_EXCEPTION_NO_R_SPEC = ICWorkerState(note="Operation timed out. Retry later.",
+                                      hint="The network or website may be slow.",
+                                      button_configs=[ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE)])
     INTERNAL_EXCEPTION = ICWorkerState(note="An internal error occurred. Open log?",
                                        hint="Please notify the developer (Help -> Report Bug)",
                                        button_configs=[
