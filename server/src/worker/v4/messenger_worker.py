@@ -135,6 +135,8 @@ class MessengerWorkerV4(IC4Worker):
         #    util.log(util.LogLevel.INFO, f"{key}: {messenger.avatar_map[key]}")
         ######################################
 
+        # FIXME: When internet is disabled at points where SPEC_CORRUPT state can be triggered,
+        #   Spec is deleted anyhow even if it wasn't really
         # Delete refresh spec (indicates to client that this archive is fully prepared)
         self.delete_refresh_spec()
 
@@ -174,7 +176,7 @@ class MessengerWorkerV4(IC4Worker):
         except NoSuchElementException as e:
             # cannot be single-paged if saved archive already indicates multiple pages
             if loaded_from_spec and self.page > 1:
-                util.log(util.LogLevel.ERROR, "Refereshed archive indicates multiple pages exist, but no was pagination found. Cannot proceed (danger of corrupting archive).")
+                util.log(util.LogLevel.ERROR, "Refreshed archive indicates multiple pages exist, but no was pagination found. Cannot proceed (danger of corrupting archive).")
                 self.set_state(MessengerWorkerV4State.SPEC_CORRUPT)
                 return
             else:
