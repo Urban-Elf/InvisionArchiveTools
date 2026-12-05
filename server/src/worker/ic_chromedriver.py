@@ -44,6 +44,7 @@ class IC_ChromeDriver(ud_chromedriver.Chrome):
                 self.initialized = True
                 break
             except URLError:
+                self.quit(set_shutdown_event=False)
                 ic_worker.set_state(self.network_err_state)
                 # set_state is blocking
                 ic_worker.set_state(self.connecting_state)
@@ -78,6 +79,7 @@ class IC_ChromeDriver(ud_chromedriver.Chrome):
                 self.ic_worker.set_state(self.connecting_state)
                 time.sleep(1)
 
-    def quit(self):
-        self.shutdown_event.set()
+    def quit(self, set_shutdown_event=True):
+        if set_shutdown_event:
+            self.shutdown_event.set()
         super().quit()
