@@ -2,6 +2,11 @@
 import platform
 from undetected_chromedriver import Patcher
 
+
+def is_x64():
+    return platform.machine() == "x86_64"
+
+
 class ARMPatcher(Patcher):
     def _set_platform_name(self):
         """
@@ -20,7 +25,7 @@ class ARMPatcher(Patcher):
             self.exe_name %= ""
 
     def _get_linux_binary_name(self) -> str:
-        if self.is_x64():
+        if is_x64():
             return "linux64"
         else:
             return "linux-arm64"
@@ -33,6 +38,3 @@ class ARMPatcher(Patcher):
                 return "mac-x64"
             else:
                 return "mac-arm64"
-            
-    def is_x64(self):
-        return platform.machine() == "x86_64"
