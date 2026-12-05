@@ -39,6 +39,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -199,10 +200,11 @@ public class ArchiveRecoverer {
             protected void done() {
                 if (onCompleted != null) {
                     try {
-                        onCompleted.accept(get());
+                        Boolean result = get();
+                        onCompleted.accept(Objects.requireNonNullElse(result, false));
                     } catch (InterruptedException | ExecutionException e) {
                         Core.error(TAG, "Error obtaining boolean result of recovery worker", e);
-                        onCompleted.accept(true);
+                        onCompleted.accept(false);
                     }
                 }
                 Core.info(TAG, "No remaining archives to recover.");

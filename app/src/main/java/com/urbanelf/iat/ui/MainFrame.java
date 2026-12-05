@@ -859,10 +859,10 @@ public class MainFrame extends JFrame {
                 if (result == JOptionPane.OK_OPTION) {
                     CredentialManager.showLoadCredentialDialog(MainFrame.this);
                 }
-
-                frame.startAndShow(MainFrame.this);
-                setCurrentWorker(frame);
             }
+
+            frame.startAndShow(MainFrame.this);
+            setCurrentWorker(frame);
         });
    
         return frame;
