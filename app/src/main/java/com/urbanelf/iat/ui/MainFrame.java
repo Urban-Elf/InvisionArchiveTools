@@ -818,35 +818,7 @@ public class MainFrame extends JFrame {
     }
 
     private WorkerFrame launchWorkerFrame(IC ic, WorkerType workerType, String inputDir, Runnable onClose) {
-        // Check for credentials first (it's sometimes inconvenient to have set it before and to forget to load it)
-        AtomicBoolean doCredentialLoadPrompt = new AtomicBoolean(true);
-        Configuration.loadSetting(Configuration.DO_CREDENTIAL_LOAD_PROMPT, Boolean.class, doCredentialLoadPrompt::set);
-        if (doCredentialLoadPrompt.get() && CredentialManager.credentialExists() && !CredentialManager.isCredentialLoaded()) {
-            JCheckBox dontShowAgain = new JCheckBox("Don't show again");
-
-            Object[] message = {
-                    "You have a credential saved from earlier. Would you like to load it?\n\n",
-                    dontShowAgain
-            };
-
-            int result = JOptionPane.showConfirmDialog(
-                    MainFrame.this,
-                    message,
-                    "Credential Found",
-                    JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.QUESTION_MESSAGE
-            );
-
-            if (dontShowAgain.isSelected()) {
-                LocalStorage.put(Configuration.DO_CREDENTIAL_LOAD_PROMPT, false);
-            }
-
-            if (result == JOptionPane.OK_OPTION) {
-                CredentialManager.showLoadCredentialDialog(MainFrame.this);
-            }
-        }
-
-        // Launch WorkerFrame
+        // Construct WorkerFrame
         WorkerFrame frame = new WorkerFrame(ic, workerType, inputDir) {
             {
                 addWindowListener(new WindowAdapter() {
@@ -857,13 +829,45 @@ public class MainFrame extends JFrame {
                             onClose.run();
                     }
                 });
-                // Align frame
-                setLocationRelativeTo(MainFrame.this);
-                // Show it
-                setVisible(true);
             }
         };
-        setCurrentWorker(frame);
+        
+        UIUtils.executeOnSwingThread(() -> {
+            // Check for credentials first (it's sometimes inconvenient to have set it before and to forget to load it)
+            AtomicBoolean doCredentialLoadPrompt = new AtomicBoolean(true);
+            Configuration.loadSetting(Configuration.DO_CREDENTIAL_LOAD_PROMPT, Boolean.class, doCredentialLoadPrompt::set);
+            if (doCredentialLoadPrompt.get() && CredentialManager.credentialExists() && !CredentialManager.isCredentialLoaded()) {
+                JCheckBox dontShowAgain = new JCheckBox("Don't show again");
+    
+                Object[] message = {
+                        "You have a credential saved from earlier. Would you like to load it?\n\n",
+                        dontShowAgain
+                };
+    
+                int result = JOptionPane.showConfirmDialog(
+                        MainFrame.this,
+                        message,
+                        "Credential Found",
+                        JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.QUESTION_MESSAGE
+                );
+    
+                if (dontShowAgain.isSelected()) {
+                    LocalStorage.put(Configuration.DO_CREDENTIAL_LOAD_PROMPT, false);
+                }
+    
+                if (result == JOptionPane.OK_OPTION) {
+                    CredentialManager.showLoadCredentialDialog(MainFrame.this);
+                }
+            }
+
+            // Align frame
+            frame.setLocationRelativeTo(MainFrame.this);
+            // Show it
+            frame.setVisible(true);
+            setCurrentWorker(frame);
+        }
+   
         return frame;
     }
 
