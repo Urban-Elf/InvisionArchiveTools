@@ -465,8 +465,7 @@ class Chrome(selenium.webdriver.chrome.webdriver.WebDriver):
 
 
         service = selenium.webdriver.chromium.service.ChromiumService(
-            executable_path=self.patcher.executable_path,
-            log_output=LOG_PATH / "chromedriver.log"
+            executable_path=self.patcher.executable_path
         )
 
         super(Chrome, self).__init__(
