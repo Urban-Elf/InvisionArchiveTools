@@ -866,7 +866,7 @@ public class MainFrame extends JFrame {
             // Show it
             frame.setVisible(true);
             setCurrentWorker(frame);
-        }
+        });
    
         return frame;
     }
