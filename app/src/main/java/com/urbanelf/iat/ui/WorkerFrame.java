@@ -34,6 +34,7 @@ import com.urbanelf.iat.proto.constants.WorkerType;
 import com.urbanelf.iat.util.Configuration;
 import com.urbanelf.iat.util.HashUtils;
 import com.urbanelf.iat.util.LocalStorage;
+import com.urbanelf.iat.util.UIUtils;
 
 import org.json.JSONObject;
 
@@ -77,6 +78,7 @@ public class WorkerFrame extends JFrame {
 
     private final IC ic;
     private final WorkerType workerType;
+    private final String inputDirName;
     private final PythonServer.ServerListener serverListener;
     private String workerId;
     private ContentSpec contentSpec;
@@ -89,6 +91,9 @@ public class WorkerFrame extends JFrame {
     private final JLabel stateHint;
     private final JProgressBar stateProgress;
 
+    private final Object lock = new Object();
+    private boolean started;
+
     public WorkerFrame(IC ic, WorkerType workerType) {
         this(ic, workerType, null);
     }
@@ -96,6 +101,7 @@ public class WorkerFrame extends JFrame {
     public WorkerFrame(IC ic, WorkerType workerType, String inputDirName) {
         this.ic = ic;
         this.workerType = workerType;
+        this.inputDirName = inputDirName;
 
         serverListener = new PythonServer.ServerListener() {
             private final Pattern VERSION_REGEX = Pattern.compile("(?i)chromedriver.*?version (\\d+(?:\\.\\d+)*).*?browser version is (\\d+(?:\\.\\d+)*)",
@@ -315,31 +321,47 @@ public class WorkerFrame extends JFrame {
 
         // Set initial state
         setState(ICWorkerState.CONNECTING);
+    }
 
-        // Construct LaunchOptions and send immediately before launching
-        AtomicReference<String> driverPath = new AtomicReference<>();
-        Configuration.loadSetting(Configuration.MANUAL_CHROMEDRIVER_PATH, String.class, driverPath::set);
-        AtomicReference<String> chromePath = new AtomicReference<>();
-        Configuration.loadSetting(Configuration.MANUAL_CHROME_PATH, String.class, chromePath::set);
+    public void startAndShow(JFrame parent) {
+        UIUtils.executeOnSwingThread(() -> {
+            synchronized (lock) {
+                if (!started) {
+                    // Construct LaunchOptions and send immediately before launching
+                    AtomicReference<String> driverPath = new AtomicReference<>();
+                    Configuration.loadSetting(Configuration.MANUAL_CHROMEDRIVER_PATH, String.class, driverPath::set);
+                    AtomicReference<String> chromePath = new AtomicReference<>();
+                    Configuration.loadSetting(Configuration.MANUAL_CHROME_PATH, String.class, chromePath::set);
 
-        LaunchOptions options = new LaunchOptions(driverPath.get(), chromePath.get());
+                    LaunchOptions options = new LaunchOptions(driverPath.get(), chromePath.get());
 
-        PythonServer.writePacket(new ClientPacket(ClientSA.UPDATE_LAUNCH_OPTIONS)
-                .addData("options", options.toJson()));
+                    PythonServer.writePacket(new ClientPacket(ClientSA.UPDATE_LAUNCH_OPTIONS)
+                            .addData("options", options.toJson()));
 
-        final String outputDirName = HashUtils.hashMD5(Long.toString(System.currentTimeMillis()));
+                    final String outputDirName = HashUtils.hashMD5(Long.toString(System.currentTimeMillis()));
 
-        if (inputDirName != null) {
-            // Start worker (recovery)
-            PythonServer.writePacket(new ClientPacket(ClientSA.LOAD_FROM_SPEC)
-                    .addData("input_dir", inputDirName));
-        } else {
-            // Start worker
-            PythonServer.writePacket(new ClientPacket(ClientSA.DISPATCH_WORKER)
-                    .addData("ic", ic.toJson())
-                    .addData("worker_type", workerType)
-                    .addData("output_dir", outputDirName));
-        }
+                    if (inputDirName != null) {
+                        // Start worker (recovery)
+                        PythonServer.writePacket(new ClientPacket(ClientSA.LOAD_FROM_SPEC)
+                                .addData("input_dir", inputDirName));
+                    } else {
+                        // Start worker
+                        PythonServer.writePacket(new ClientPacket(ClientSA.DISPATCH_WORKER)
+                                .addData("ic", ic.toJson())
+                                .addData("worker_type", workerType)
+                                .addData("output_dir", outputDirName));
+                    }
+
+                    // Update flag
+                    started = true;
+
+                    // Align frame
+                    setLocationRelativeTo(parent);
+                    // Show it
+                    setVisible(true);
+                }
+            }
+        });
     }
 
     public void updateComponentTreeUI() {
