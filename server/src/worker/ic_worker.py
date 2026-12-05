@@ -142,8 +142,8 @@ class ICWorker(threading.Thread):
         return None
 
 
-    def driver_await(self, condition: EC, time=30):
-        if time == 30 and main.DEBUG:
+    def driver_await(self, condition: EC, time=60):
+        if time == 60 and main.DEBUG:
             time=15
         util.log(util.LogLevel.INFO, f"driver_await (timeout={time}s)" + (" [DEBUG]" if main.DEBUG else ""))
         WebDriverWait(self.driver, time).until(condition)
@@ -204,7 +204,7 @@ class ICWorker(threading.Thread):
                     self.driver_await(EC.all_of(
                         EC.presence_of_element_located((By.ID, "auth")),
                         EC.presence_of_element_located((By.NAME, "password")),
-                        EC.presence_of_element_located((By.NAME, "_processLogin"))))
+                        EC.presence_of_element_located((By.NAME, "_processLogin")), time=120))
 
                     auth = self.driver.find_element(By.ID, "auth")
                     password = self.driver.find_element(By.NAME, "password")
