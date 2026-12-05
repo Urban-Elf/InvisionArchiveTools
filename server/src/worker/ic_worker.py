@@ -204,7 +204,7 @@ class ICWorker(threading.Thread):
                     self.driver_await(EC.all_of(
                         EC.presence_of_element_located((By.ID, "auth")),
                         EC.presence_of_element_located((By.NAME, "password")),
-                        EC.presence_of_element_located((By.NAME, "_processLogin")), time=120))
+                        EC.presence_of_element_located((By.NAME, "_processLogin"))), time=120)
 
                     auth = self.driver.find_element(By.ID, "auth")
                     password = self.driver.find_element(By.NAME, "password")
@@ -322,9 +322,25 @@ def find_chrome_binary():
 
     return None
 
+def optimize_chrome_options(options: undetected_chromedriver.ChromeOptions):
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-gpu")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-extensions")
+    options.add_argument("--disable-background-tasks")
+    options.add_argument("--disable-hang-monitor")
+    options.add_argument("--disable-popup-blocking")
+    options.add_argument("--disable-prompt-on-repost")
+    options.add_argument("--disable-sync")
+    options.add_argument("--disable-translate")
+
 def create_chromedriver(ic_worker: ICWorker, launch_options: LaunchOptions) -> IC_ChromeDriver:
     options = undetected_chromedriver.ChromeOptions()
     options.add_argument("--disable-infobars")
+
+    # Optimize memory saving options for macOS
+    if util.is_macos():
+        optimize_chrome_options(options)
 
     browser_path = find_chrome_binary()
     driver_path = None
