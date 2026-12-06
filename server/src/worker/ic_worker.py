@@ -28,6 +28,7 @@ from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+from webdriver_manager.chrome import ChromeDriverManager
 
 from .ic import *
 from .options import LaunchOptions
@@ -342,8 +343,7 @@ def create_chromedriver(ic_worker: ICWorker, launch_options: LaunchOptions) -> I
     options.add_argument("--disable-infobars")
 
     # Optimize memory saving options for macOS
-    if util.is_macos():
-        optimize_chrome_options(options)
+    # optimize_chrome_options(options)
 
     browser_path = find_chrome_binary()
     driver_path = None
@@ -361,6 +361,10 @@ def create_chromedriver(ic_worker: ICWorker, launch_options: LaunchOptions) -> I
     else:
         util.log(util.LogLevel.INFO, f"No LaunchOptions to load (NoneType)")
 
+    # Obtain ChromeDriver from webdriver-manager on macOS (trusted)
+    if util.is_macos():
+        driver_path = ChromeDriverManager().install()
+    
     driver = IC_ChromeDriver(ic_worker=ic_worker, options=options, driver_executable_path=driver_path, browser_executable_path=browser_path)
 
     if driver.is_initialized():
