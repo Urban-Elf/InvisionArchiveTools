@@ -326,24 +326,9 @@ def find_chrome_binary():
 
     return None
 
-def optimize_chrome_options(options: undetected_chromedriver.ChromeOptions):
-    options.add_argument("--no-sandbox")
-    options.add_argument("--disable-gpu")
-    options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--disable-extensions")
-    options.add_argument("--disable-background-tasks")
-    options.add_argument("--disable-hang-monitor")
-    options.add_argument("--disable-popup-blocking")
-    options.add_argument("--disable-prompt-on-repost")
-    options.add_argument("--disable-sync")
-    options.add_argument("--disable-translate")
-
 def create_chromedriver(ic_worker: ICWorker, launch_options: LaunchOptions) -> IC_ChromeDriver:
     options = undetected_chromedriver.ChromeOptions()
     options.add_argument("--disable-infobars")
-
-    # Optimize memory saving options for macOS
-    # optimize_chrome_options(options)
 
     browser_path = find_chrome_binary()
     driver_path = None
@@ -362,8 +347,8 @@ def create_chromedriver(ic_worker: ICWorker, launch_options: LaunchOptions) -> I
         util.log(util.LogLevel.INFO, f"No LaunchOptions to load (NoneType)")
 
     # Obtain ChromeDriver from webdriver-manager on macOS (trusted)
-    if util.is_macos():
-        driver_path = ChromeDriverManager().install()
+    #if util.is_macos():
+    #    driver_path = ChromeDriverManager().install()
     
     driver = IC_ChromeDriver(ic_worker=ic_worker, options=options, driver_executable_path=driver_path, browser_executable_path=browser_path)
 
