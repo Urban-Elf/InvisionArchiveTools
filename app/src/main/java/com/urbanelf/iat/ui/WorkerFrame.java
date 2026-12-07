@@ -31,7 +31,6 @@ import com.urbanelf.iat.proto.ServerPacket;
 import com.urbanelf.iat.proto.constants.ClientSA;
 import com.urbanelf.iat.proto.constants.WorkerType;
 import com.urbanelf.iat.util.Configuration;
-import com.urbanelf.iat.util.HashUtils;
 import com.urbanelf.iat.util.LocalStorage;
 import com.urbanelf.iat.util.UIUtils;
 
@@ -48,11 +47,9 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.File;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -430,7 +427,8 @@ public class WorkerFrame extends JFrame {
                         }
                         case EXPORT_ARCHIVE -> {
                             Core.exportArchive(WorkerFrame.this, contentSpec, true, result -> {
-                                if (result.type() == ArchiveExporter.ExportResult.Type.SUCCESS) {
+                                if (result.type() != ArchiveExporter.ExportResult.Type.CANCELLED) {
+                                    // Change state if success or exception thrown 
                                     PythonServer.writePacket(new ClientPacket(workerId, ClientSA.ARCHIVE_EXPORTED));
                                 }
                             });
@@ -469,9 +467,6 @@ public class WorkerFrame extends JFrame {
                                 // Destroy frame
                                 dispatchEvent(new WindowEvent(WorkerFrame.this, WindowEvent.WINDOW_CLOSING));
                             }
-                        }
-                        case DISPATCH_SUBSEQUENT -> {
-                            PythonServer.writePacket(new ClientPacket(workerId, ClientSA.DISPATCH_SUBSEQUENT));
                         }
                         case TERMINATE -> {
                             // Destroy frame

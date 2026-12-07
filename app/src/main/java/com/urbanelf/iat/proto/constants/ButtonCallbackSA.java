@@ -25,6 +25,5 @@ public enum ButtonCallbackSA {
     EXPORT_ARCHIVE,
     REFRESH,
     SAVE_AND_QUIT,
-    DISPATCH_SUBSEQUENT,
     TERMINATE;
 }

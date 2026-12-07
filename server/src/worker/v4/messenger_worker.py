@@ -42,9 +42,9 @@ class MessengerWorkerV4State:
     ARCHIVE_EXPORTED = ICWorkerState(note="Export again, or archive another messenger.",
                                          hint="",
                                          button_configs=[
-                                             ButtonConfig("Export", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE),
-                                             ButtonConfig("New Messenger", shared_action=shared_constants.ButtonCallbackSA.DISPATCH_SUBSEQUENT),
-                                             ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE)])
+                                             ButtonConfig("Export", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE, client_object=False),
+                                             ButtonConfig("New Messenger", shared_action=shared_constants.ButtonCallbackSA.DISPATCH_SUBSEQUENT, client_object=True),
+                                             ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE, client_object=False)])
 
 
 def locate_input_page(directory: Path) -> int:
@@ -76,14 +76,14 @@ class MessengerWorkerV4(IC4Worker):
         worker = MessengerWorkerV4(worker_id, ic, input_dir)
         return worker
 
-    def _dispatch_subsequent(self):
-        # Set a new output dir for the next messenger to be archived
-        self.rebuild_output_dir()
-        # Execute again
-        self.execute(subsequent=True)
-
     def _on_exported(self):
-        self.set_state(MessengerWorkerV4State.ARCHIVE_EXPORTED)
+        result = self.set_state(MessengerWorkerV4State.ARCHIVE_EXPORTED)
+
+        if result:
+            # Set a new output dir for the next messenger to be archived
+            self.rebuild_output_dir()
+            # Execute again
+            self.execute(subsequent=True)
 
     def execute(self, subsequent=False):
         loaded_from_spec = self._r_spec is not None

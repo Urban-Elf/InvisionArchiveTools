@@ -33,8 +33,6 @@ class ClientSA(Enum):
     # worker_id
     ARCHIVE_EXPORTED = auto()
     # worker_id
-    DISPATCH_SUBSEQUENT = auto()
-    # worker_id
     TERMINATE_WORKER = auto()
     # <none>
     TERMINATE = auto()
@@ -74,5 +72,4 @@ class ButtonCallbackSA(Enum):
     EXPORT_ARCHIVE = auto()
     REFRESH = auto()
     SAVE_AND_QUIT = auto()
-    DISPATCH_SUBSEQUENT = auto()
     TERMINATE = auto()

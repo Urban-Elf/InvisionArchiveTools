@@ -139,11 +139,6 @@ def process_client_packet(packet: proto_model.ClientPacket) -> bool:
         if _worker is None:
             return False
         _worker._on_exported()
-    elif packet.shared_action == proto_model.ClientSA.DISPATCH_SUBSEQUENT:
-        _worker = get_worker_by_uuid(packet.worker_id)
-        if _worker is None:
-            return False
-        _worker._dispatch_subsequent()
     elif packet.shared_action == proto_model.ClientSA.TERMINATE_WORKER:
         terminate_worker(packet.worker_id)
     elif packet.shared_action == proto_model.ClientSA.TERMINATE:
