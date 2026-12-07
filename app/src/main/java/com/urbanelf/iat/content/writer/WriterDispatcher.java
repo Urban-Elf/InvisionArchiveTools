@@ -25,7 +25,6 @@ import com.urbanelf.iat.proto.constants.ContentType;
 
 import org.json.JSONException;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 

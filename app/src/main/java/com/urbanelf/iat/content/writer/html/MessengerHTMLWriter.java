@@ -25,7 +25,6 @@ import com.urbanelf.iat.content.parser.ContentSpec;
 import com.urbanelf.iat.content.parser.PageParser;
 import com.urbanelf.iat.content.writer.WriterTracker;
 import com.urbanelf.iat.util.Configuration;
-import com.urbanelf.iat.util.FileTree;
 import com.urbanelf.iat.util.NumberUtils;
 
 import org.json.JSONObject;
@@ -38,7 +37,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class MessengerHTMLWriter extends HTMLWriter {
@@ -48,14 +46,12 @@ public class MessengerHTMLWriter extends HTMLWriter {
     private static final String PAGE_TEMPLATE_PATH =  "messenger/page";
 
     @Override
-    public Path writeHTML(TemplateEngine engine, ContentSpec spec, Path dst, WriterTracker tracker) throws IOException {
+    public Path writeHTML(TemplateEngine engine, ContentSpec spec, Path dstPath, WriterTracker tracker) throws IOException {
         // Content should always be PostContent for messengers
 
         Path path = spec.path();
         Meta meta = spec.meta();
-
-        // Establish destination directory
-        final Path dstPath = FileTree.resolveDestinationDirectory(dst);
+        
         // Build hierarchy
         Files.createDirectories(dstPath);
         final Path resPath = dstPath.resolve( "res");
@@ -155,8 +151,13 @@ public class MessengerHTMLWriter extends HTMLWriter {
         copyResources(RES_PATH, resPath);
 
         tracker.messageUpdate("Writing index...");
-        // Render template
-        try (BufferedWriter writer = Files.newBufferedWriter(dstPath.resolve(dst.getFileName()))) {
+        // Determine index file name (add .html if not present)
+        String indexFileName = dstPath.getFileName().toString();
+        if (!indexFileName.endsWith(".html")) {
+            indexFileName += ".html";
+        }
+        // Render index
+        try (BufferedWriter writer = Files.newBufferedWriter(dstPath.resolve(indexFileName))) {
             engine.process(INDEX_TEMPLATE_PATH, new Context(), writer);
         }
 

@@ -44,7 +44,14 @@ public final class FlatResourceUtils {
     }
 
     public static String flattenResource(String url, Path resPath, ResourceType resourceType, WriterTracker tracker, boolean fallbackToUrl) {
-        URI uri = URI.create(url);
+        URI uri;
+        
+        try {
+            uri = URI.create(url);
+        } catch (IllegalArgumentException e) {
+            Core.error(TAG, "Invalid URL: '" + url + "'; falling back to URL", e);
+            return url;
+        }
     
         String resourceName = URLUtils.getResourceName(url);
         String scheme = uri.getScheme();
@@ -80,8 +87,6 @@ public final class FlatResourceUtils {
     private static boolean downloadResource(URI uri, Path dstPath, ResourceType resourceType, WriterTracker tracker) throws IOException, InterruptedException, IllegalArgumentException {
         String scheme = uri.getScheme();
 
-        Core.info(TAG, "Resource scheme: " + scheme);
-        
         if ("data".equalsIgnoreCase(scheme)) {
             try {
                 Core.info(TAG, "Starting data URL save; destination=" + dstPath);

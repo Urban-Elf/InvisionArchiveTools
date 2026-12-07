@@ -148,14 +148,16 @@ public class ArchiveExporter {
                             return;
                         }
                         Core.info(TAG, "Export destination: " + file.getAbsolutePath());
-                    } catch (InterruptedException | ExecutionException e) {
+                    } catch (Exception e) {
                         onCompletion.accept(new ExportResult(ExportResult.Type.EXCEPTION, e));
                         return;
                     }
 
-                    try {
-                        Path dstPath = file.toPath();
+                    // Resolve destination directory (avoid overwriting existing files)
+                    Path dstPath = FileTree.resolveDestinationDirectory(file.toPath());
+                    AtomicReference<ProgressDialog> progressDialog = new AtomicReference<>();
 
+                    try {
                         final AtomicReference<Path> outputPath = new AtomicReference<>();
 
                         Runnable onProgressCompletion = () -> {
@@ -196,17 +198,17 @@ public class ArchiveExporter {
                             onProgressCompletion.run();
                         } else {
                             // Convert file
-                            ProgressDialog dialog = new ProgressDialog(parent);
+                            progressDialog.set(new ProgressDialog(parent));
                             // This function must be run after outputPath is set
                             // (works here because onCompletion is invoked by WorkerTracker handled by Writer)
-                            dialog.onCompletion(onProgressCompletion);
+                            progressDialog.get().onCompletion(onProgressCompletion);
                             // Show dialog
                             SwingUtilities.invokeLater(() -> {
-                                dialog.setVisible(true);
-                                dialog.toFront();
+                                progressDialog.get().setVisible(true);
+                                progressDialog.get().toFront();
                             });
                             // Write data
-                            Path temp = WriterDispatcher.write(spec, dstPath, format, dialog.getTracker());
+                            Path temp = WriterDispatcher.write(spec, dstPath, format, progressDialog.get().getTracker());
                             outputPath.set(temp);
                         }
                         Core.info(TAG, "Successfully exported archive (format: " + format.name() + ")");
@@ -225,6 +227,24 @@ public class ArchiveExporter {
                         // Finish task
                     } catch (IOException | JsonException e) {
                         Core.error(TAG, "Failed to export archive '" + spec.path().getFileName() + "' to " + file.getAbsolutePath(), e);
+                        onCompletion.accept(new ExportResult(ExportResult.Type.EXCEPTION, e));
+                    } catch (Exception e) {
+                        Core.fatal(TAG, "Unexpected error while exporting archive '" + spec.path().getFileName() + "' to " + file.getAbsolutePath(), e);
+                        UIUtils.executeOnSwingThread(() -> {
+                            JOptionPane.showMessageDialog(parent,
+                                "An unexpected error occurred while exporting the archive. Export will now cancel."
+                                + "\n\n(Please contact the developer: Help -> Report Bug)", "Export Error", JOptionPane.ERROR_MESSAGE);
+                            // Close progress dialog if it exists
+                            if (progressDialog.get() != null)
+                                progressDialog.get().dispose();
+                        });
+                        // Delete dst folder if it exists (in case of partial export)
+                        try {
+                            FileTree.deleteRecursively(dstPath);
+                        } catch (IOException e1) {
+                            Core.error(TAG, "Failed to delete export destination '" + dstPath.toString() + "'", e1);
+                        }
+                        // Notify completion with exception
                         onCompletion.accept(new ExportResult(ExportResult.Type.EXCEPTION, e));
                     }
                 });
@@ -357,6 +377,8 @@ public class ArchiveExporter {
             pack();
             setLocationRelativeTo(parent);
 
+            // FIXME: Close causes flattened resources to be treated as though they have to be reflattened
+            //   so they're flattened paths but then get reflattened...
             setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // TODO: DO_NOTHING_ON_CLOSE
 
             /* TODO: addWindowListener(new WindowAdapter() {

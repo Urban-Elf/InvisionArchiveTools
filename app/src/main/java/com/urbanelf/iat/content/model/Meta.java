@@ -64,9 +64,6 @@ public class Meta implements FlatResource {
             // Flatten UD
             data.flatten(resPath, tracker);
         });
-
-        // Flatten UD
-        userData.values().forEach(value -> value.flatten(resPath, tracker));
     }
 
     public ContentType getContentType() {
