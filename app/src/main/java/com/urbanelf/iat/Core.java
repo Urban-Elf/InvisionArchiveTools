@@ -363,6 +363,10 @@ public class Core {
         files.close();
 
         try {
+            // Safety check to prevent resource leak
+            if (logStream != null)
+                logStream.close();
+            // Construct new log file and stream
             logFile = FileTree.getLogPath().resolve(logFileNameRaw + ".log").toFile();
             logStream = new PrintStream(new BufferedOutputStream(new FileOutputStream(logFile, false)),
                     true, StandardCharsets.UTF_8);
