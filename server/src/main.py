@@ -48,8 +48,8 @@ from . import proto_model
 from .worker.ic import get_ic_by_version, validate_version
 from .worker.options import LaunchOptions
 
-DEBUG = False
-SINGLE_WORKER = False
+DEBUG = True
+SINGLE_WORKER = True
 
 WORKER_VERSION_MAP = {
     shared_constants.WorkerType.MESSENGER_WORKER: {

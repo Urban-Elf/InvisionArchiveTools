@@ -14,6 +14,9 @@
 #
 #  You should have received a copy of the GNU General Public License
 #  along with this program. If not, see https://www.gnu.org/licenses/.
+import threading
+import time
+
 from ..ic import IC
 from ...worker.ic_worker import IC4Worker, RefreshSpec
 from ...worker.state.worker_state import *
@@ -39,10 +42,10 @@ class MessengerWorkerV4State:
     SPEC_CORRUPT = ICWorkerState(note="Spec is corrupt! Contact developer.",
                                  hint="Contact developer (Help -> Report Bug)",
                                  button_configs=[ButtonConfig("Close", shared_action=ButtonCallbackSA.TERMINATE)])
-    ARCHIVE_EXPORTED = ICWorkerState(note="Export again, or archive another messenger.",
-                                         hint="",
+    ARCHIVE_EXPORTED = ICWorkerState(note="Export again, or begin archiving another messenger.",
+                                         hint="Select an option.",
                                          button_configs=[
-                                             ButtonConfig("Export", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE, client_object=False),
+                                             ButtonConfig("Export...", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE, client_object=False),
                                              ButtonConfig("New Messenger", client_object=True),
                                              ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE, client_object=False)])
 
@@ -71,90 +74,115 @@ class MessengerWorkerV4(IC4Worker):
         self.page = 1
         self.metadata: MessengerMeta = None
         self.userdata_from_posts: bool = False
+        self._on_exported_event = threading.Event()
 
     def _load_from_spec(worker_id: str, ic: IC, input_dir: Path) -> IC4Worker:
         worker = MessengerWorkerV4(worker_id, ic, input_dir)
         return worker
 
     def _on_exported(self):
-        result = self.set_state(MessengerWorkerV4State.ARCHIVE_EXPORTED)
+        self._on_exported_event.set()
 
-        if result:
-            # Set a new output dir for the next messenger to be archived
-            self.rebuild_output_dir()
-            # Execute again
-            self.execute(subsequent=True)
+    def reset(self):
+        self.post_count = PostCount(0)
+        self.page = 1
+        self.metadata = None
+        self.userdata_from_posts = False
+        self._on_exported_event.clear()
 
-    def execute(self, subsequent=False):
-        loaded_from_spec = self._r_spec is not None
+    def execute(self):
+        subsequent = False
 
-        log_prefix = "Reusing existing" if subsequent else "Starting"
-        util.log(util.LogLevel.INFO, f"{log_prefix} MessengerWorkerV4 with output_dir: {self.output_dir}, loaded_from_spec: {loaded_from_spec}")
+        while not self.should_shutdown():
+            loaded_from_spec = not subsequent and self._r_spec is not None
 
-        # If this worker was launched in refresh mode, skip selection phase
-        if loaded_from_spec:
-            if self.ic.is_messenger(self._r_spec.refresh_url):
-                util.log(util.LogLevel.INFO, "Refreshing messenger: " + self._r_spec.refresh_url)
-                self.driver.get(self._r_spec.refresh_url)
+            log_prefix = "Reusing existing" if subsequent else "Starting"
+            util.log(util.LogLevel.INFO, f"{log_prefix} MessengerWorkerV4 with output_dir: {self.output_dir}, loaded_from_spec: {loaded_from_spec}")
+
+            # If this worker was launched in refresh mode, skip selection phase
+            if loaded_from_spec:
+                if self.ic.is_messenger(self._r_spec.refresh_url):
+                    util.log(util.LogLevel.INFO, "Refreshing messenger: " + self._r_spec.refresh_url)
+                    self.driver.get(self._r_spec.refresh_url)
+                    try:
+                        self.driver_await(EC.url_contains(self._r_spec.refresh_url))
+                    except TimeoutException:
+                        pass
+                else:
+                    util.log(util.LogLevel.ERROR, "Refresh spec URL is not a messenger: " + self._r_spec.refresh_url + " Cannot proceed.")
+                    self.set_state(MessengerWorkerV4State.SPEC_CORRUPT)
+                    return
+            else:
+                self.select_messenger(force_navigate=subsequent)
+                
+                if self.should_shutdown():
+                    return # May have arrived here by the loop above breaking (when shutdown flag is set)
+
+                # Clean url
+                clean_url = re.sub(r"\?page=\d+.*$", "", self.driver.current_url)
+                #util.log(util.LogLevel.INFO, clean_url)
+                self.driver.get(clean_url)
                 try:
-                    self.driver_await(EC.url_contains(self._r_spec.refresh_url))
+                    self.driver_await(EC.url_contains(clean_url))
                 except TimeoutException:
                     pass
-            else:
-                util.log(util.LogLevel.ERROR, "Refresh spec URL is not a messenger: " + self._r_spec.refresh_url + " Cannot proceed.")
-                self.set_state(MessengerWorkerV4State.SPEC_CORRUPT)
-                return
-        else:
-            self.select_messenger()
-            
+
+            # Archive posts
+            #messenger = self.archive_posts()
+            self.archive_posts(loaded_from_spec)
+
+            ############### DEBUG ################
+            #util.log(util.LogLevel.INFO, "Found " + str(messenger.posts.__len__()) + " posts, " + str(messenger.avatar_map.__len__()) + " avatars.")
+            #for post in messenger.posts:
+            #        util.log(util.LogLevel.INFO, post.__serialize__().__str__() + "\n")
+            #for key in messenger.avatar_map:
+            #    util.log(util.LogLevel.INFO, f"{key}: {messenger.avatar_map[key]}")
+            ######################################
+
+            # FIXME: When internet is disabled at points where SPEC_CORRUPT state can be triggered,
+            #   Spec is deleted anyhow even if it wasn't really
+            # Delete refresh spec (indicates to client that this archive is fully prepared)
+            self.delete_refresh_spec()
+
+            # Do not proceed with export if early shutdown occurs
             if self.should_shutdown():
-                return # May have arrived here by the loop above breaking (when shutdown flag is set)
+                return
 
-            # Clean url
-            clean_url = re.sub(r"\?page=\d+.*$", "", self.driver.current_url)
-            #util.log(util.LogLevel.INFO, clean_url)
-            self.driver.get(clean_url)
-            try:
-                self.driver_await(EC.url_contains(clean_url))
-            except TimeoutException:
-                pass
+            # Export to temporary JSON file (DEPRECATED)
+            #path = JSONWriter.write(messenger)
 
-        # Archive posts
-        #messenger = self.archive_posts()
-        self.archive_posts(loaded_from_spec)
+            # Notify client
+            proto_model.write_packet(proto_model.ServerPacket(self.worker_id, proto_model.ServerSA.RESULT_AVAILABLE)
+                                    .add_data("path", str(self.output_dir)))
 
-        ############### DEBUG ################
-        #util.log(util.LogLevel.INFO, "Found " + str(messenger.posts.__len__()) + " posts, " + str(messenger.avatar_map.__len__()) + " avatars.")
-        #for post in messenger.posts:
-        #        util.log(util.LogLevel.INFO, post.__serialize__().__str__() + "\n")
-        #for key in messenger.avatar_map:
-        #    util.log(util.LogLevel.INFO, f"{key}: {messenger.avatar_map[key]}")
-        ######################################
+            self.set_state(SharedState.RESULT_AVAILABLE)
 
-        # FIXME: When internet is disabled at points where SPEC_CORRUPT state can be triggered,
-        #   Spec is deleted anyhow even if it wasn't really
-        # Delete refresh spec (indicates to client that this archive is fully prepared)
-        self.delete_refresh_spec()
+            # Wait for client to acknowledge export before proceeding
+            while not self._on_exported_event.is_set():
+                if self.should_shutdown():
+                    return
+                time.sleep(1)
 
-        # Do not proceed with export if early shutdown occurs
-        if self.should_shutdown():
-            return
+            result = self.set_state(MessengerWorkerV4State.ARCHIVE_EXPORTED)
 
-        # Export to temporary JSON file (DEPRECATED)
-        #path = JSONWriter.write(messenger)
+            if result:
+                # Set a new output dir for the next messenger to be archived
+                self.rebuild_output_dir()
+                # Indicate subsequent run
+                subsequent = True
+                # Reset state
+                self.reset()
+                # Execute again
+                continue
+            else:
+                break
 
-        # Notify client
-        proto_model.write_packet(proto_model.ServerPacket(self.worker_id, proto_model.ServerSA.RESULT_AVAILABLE)
-                                 .add_data("path", str(self.output_dir)))
+            # Don't shutdown, as client will send shutdown command
 
-        self.set_state(SharedState.RESULT_AVAILABLE)
-
-        # Don't shutdown, as client will send shutdown command
-
-    def select_messenger(self):
+    def select_messenger(self, force_navigate=False):
         # Select messenger
-        while not self.shutdown_event.is_set():
-            if not util.strip_url(self.ic.messenger()) in util.strip_url(self.driver.current_url):
+        while not self.should_shutdown():
+            if force_navigate or (not util.strip_url(self.ic.messenger()) in util.strip_url(self.driver.current_url)):
                 self.driver.get(self.ic.messenger())
             self.set_state(MessengerWorkerV4State.SELECT_MESSENGER)
 
@@ -371,6 +399,8 @@ class MessengerWorkerV4(IC4Worker):
     def delete_refresh_spec(self):
         path = self.output_dir / "refresh_spec.json"
         path.unlink(missing_ok=True)
+        self._r_spec = None
+        self._stored_r_spec = None
         util.log(util.LogLevel.INFO, "Deleted refresh spec")
 
     def load_metadata(self) -> MessengerMeta:

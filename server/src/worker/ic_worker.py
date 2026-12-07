@@ -280,7 +280,7 @@ class ICWorker(threading.Thread):
             .add_data("state", state))
         self.client_object = None
         if not state.is_progressive():
-            while self.client_object == None and not self.should_shutdown():
+            while not self.should_shutdown() and self.client_object == None:
                 time.sleep(0.1)
         return self.client_object
 
