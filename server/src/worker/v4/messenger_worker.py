@@ -43,7 +43,7 @@ class MessengerWorkerV4State:
                                          hint="",
                                          button_configs=[
                                              ButtonConfig("Export", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE, client_object=False),
-                                             ButtonConfig("New Messenger", shared_action=shared_constants.ButtonCallbackSA.DISPATCH_SUBSEQUENT, client_object=True),
+                                             ButtonConfig("New Messenger", client_object=True),
                                              ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE, client_object=False)])
 
 
