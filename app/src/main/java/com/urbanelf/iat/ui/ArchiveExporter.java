@@ -353,10 +353,29 @@ public class ArchiveExporter {
             progressBar.setPreferredSize(new Dimension(360, progressBar.getPreferredSize().height));
 
             setContentPane(content);
-            setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
             setResizable(false);
             pack();
             setLocationRelativeTo(parent);
+
+            setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // TODO: DO_NOTHING_ON_CLOSE
+
+            /* TODO: addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosing(WindowEvent e) {
+                    int result = JOptionPane.showConfirmDialog(ProgressDialog.this,
+                            "Are you sure you want to cancel the export now?\n\n(Hint: You can always restart IAT to recover unexported archives.)",
+                            "Cancel Export?",
+                            JOptionPane.YES_NO_OPTION,
+                            JOptionPane.WARNING_MESSAGE);
+                    if (result == JOptionPane.YES_OPTION) {
+                        // Cancel the export
+                        tracker.cancel();
+                        ProgressDialog.this.dispose();
+                        parent.dispatchEvent(new WindowEvent(parent, WindowEvent.WINDOW_CLOSING));
+                    }
+                    
+                }
+            });*/
         }
 
         public WriterTracker getTracker() {

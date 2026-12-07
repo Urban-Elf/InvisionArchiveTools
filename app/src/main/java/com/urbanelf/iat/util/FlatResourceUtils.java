@@ -43,16 +43,29 @@ public final class FlatResourceUtils {
     }
 
     public static String flattenResource(String url, Path resPath, ResourceType resourceType, WriterTracker tracker, boolean fallbackToUrl) {
+        URI uri = URI.create(url);
+    
         String resourceName = URLUtils.getResourceName(url);
+        String scheme = uri.getScheme();
+
+        if ("data".equalsIgnoreCase(scheme)) {
+            DataUrlSaver.DataUrlType dataUrlType = DataUrlSaver.parseType(url);
+            resourceName = HashUtils.hashMD5(Long.toString(System.nanoTime())) + "." + dataUrlType.extension();
+        }
+        
         Path dstPath = resPath.resolve(resourceName);
+        String relativeDstPathString = Paths.get("..", resPath.getFileName().toString(), resourceName).toString();
+        
         // Do not download resource if it already exists
         if (!Files.exists(dstPath)) {
             try {
-                if (!downloadResource(url, dstPath, resourceType, tracker)) {
+                if (!downloadResource(uri, dstPath, resourceType, tracker)) {
                     // method returns false when an issue occurred
-                    return url;
+                    // if fallbackToUrl is false, leave bad resource path
+                    // (useful so user can see something is wrong, particularly because some resources change constantly and must be downloaded)
+                    return fallbackToUrl ? url : relativeDstPathString;
                 }
-            } catch (IOException | InterruptedException e) {
+            } catch (IOException | InterruptedException | IllegalArgumentException e) {
                 Core.error(TAG, "Error flattening resource at '" + url + "' to " + resPath + "; falling back to URL", e);
                 return url;
             }
@@ -60,16 +73,35 @@ public final class FlatResourceUtils {
             Core.warning(TAG, "Resource already exists: '" + dstPath.getFileName() + "'; skipping");
         }
         // Returns a relative path to the resource (useful inside the HTML templates)
-        return Paths.get("..", resPath.getFileName().toString(), resourceName).toString();
+        return relativeDstPathString;
     }
 
-    private static boolean downloadResource(String url, Path dstPath, ResourceType resourceType, WriterTracker tracker) throws IOException, InterruptedException {
+    private static boolean downloadResource(URI uri, Path dstPath, ResourceType resourceType, WriterTracker tracker) throws IOException, InterruptedException, IllegalArgumentException {
+        String scheme = uri.getScheme();
+
+        if ("data".equalsIgnoreCase(scheme)) {
+            try {
+                DataUrlSaver.save(uri.toString(), dstPath, resourceType == ResourceType.Image ? true : false); // decode the inline data and write it
+                return true;
+            } catch (IOException e) {
+                Core.error(TAG, "Error saving data URL to " + dstPath, e);
+                return false;
+            }
+        } else if ("http".equalsIgnoreCase(scheme)
+                || "https".equalsIgnoreCase(scheme)) {
+            return downloadWithHttpClient(uri, dstPath, resourceType, tracker);
+        } else {
+            throw new IllegalArgumentException("Unsupported URL scheme: " + scheme);
+        }
+    }
+    
+    private static boolean downloadWithHttpClient(URI uri, Path dstPath, ResourceType resourceType, WriterTracker tracker) throws IOException, InterruptedException {
         HttpClient client = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
+                .uri(uri)
                 .build();
 
         HttpResponse<InputStream> response =
@@ -86,16 +118,16 @@ public final class FlatResourceUtils {
 
         // Early exit cases
         if (!contentType.toLowerCase().startsWith(resourceType.contentPrefix)) {
-            Core.warning(TAG, "Failed to flatten: '" + url + "': bad ContentType '" + contentType + "' (response: " + responseCode + "); falling back to URL");
+            Core.warning(TAG, "Failed to flatten: '" + uri + "': bad ContentType '" + contentType + "' (response: " + responseCode + "); falling back to URL");
             return false;
         }
         // Do not accept partial content, for example
         if (responseCode != 200) {
-            Core.warning(TAG, "Failed to flatten: '" + url + "' (response: " + responseCode + "); falling back to URL");
+            Core.warning(TAG, "Failed to flatten: '" + uri + "' (response: " + responseCode + "); falling back to URL");
             return false;
         }
 
-        // TODO: Add check here for CONFIG option of a megabyte limit per file
+        // TODO: Add check here for CONFIG option of a megabyte limit per file (if exceed, return false)
 
         try (InputStream in = response.body();
              OutputStream out = Files.newOutputStream(dstPath)) {
@@ -115,12 +147,12 @@ public final class FlatResourceUtils {
 
         // Verify content is correct and is complete
         if (Files.size(dstPath) == 0) {
-            Core.warning(TAG, "Failed to flatten: '" + url + "': file empty (response: " + responseCode + "); falling back to URL");
+            Core.warning(TAG, "Failed to flatten: '" + uri + "': file empty (response: " + responseCode + "); falling back to URL");
             Files.deleteIfExists(dstPath); // remove empty
             return false;
         }
 
-        Core.info(TAG, "Flattened '" + url + "' (response: " + responseCode + ")");
+        Core.info(TAG, "Flattened '" + uri + "' (response: " + responseCode + ")");
         return true;
     }
 

@@ -55,7 +55,7 @@ public class Post implements FlatResource {
             for (Element image : link.select("img[src]")) {
                 String src = image.attr("src");
                 // Update hint
-                tracker.hintUpdate("Download image '" + URLUtils.normalizeURLString(src) + "'");
+                tracker.hintUpdate("Download image '" + src + "'");
                 // Works fine here to assign every time since there should only be one image in an <a> element
                 newPath = FlatResourceUtils.flattenResource(src, resPath, FlatResourceUtils.ResourceType.Image, tracker);
                 image.attr("src", newPath);

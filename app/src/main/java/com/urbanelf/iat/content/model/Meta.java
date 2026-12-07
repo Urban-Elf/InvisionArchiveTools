@@ -60,7 +60,7 @@ public class Meta implements FlatResource {
     @Override
     public void flatten(Path resPath, WriterTracker tracker) {
         userData.forEach((name, data) -> {
-            tracker.hintUpdate("Download avatar of '" + name + "': '" + URLUtils.normalizeURLString(data.getAvatarUrl()));
+            tracker.hintUpdate("Download avatar of '" + name + "': '" + data.getAvatarUrl() + "'");
             // Flatten UD
             data.flatten(resPath, tracker);
         });
