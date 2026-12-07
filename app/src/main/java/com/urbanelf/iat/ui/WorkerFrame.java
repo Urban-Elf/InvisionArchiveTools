@@ -481,6 +481,8 @@ public class WorkerFrame extends JFrame {
             });
             selectiveStatePanel.add(button);
         }
+        selectiveStatePanel.revalidate();
+        selectiveStatePanel.repaint();
     }
 
     public IC getIc() {
