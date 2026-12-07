@@ -45,9 +45,9 @@ class MessengerWorkerV4State:
     ARCHIVE_EXPORTED = ICWorkerState(note="Export again, or begin archiving another messenger.",
                                          hint="Select an option.",
                                          button_configs=[
-                                             ButtonConfig("Export...", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE, client_object=False),
-                                             ButtonConfig("New Messenger", client_object=True),
-                                             ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE, client_object=False)])
+                                             ButtonConfig("Export...", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE, client_object="EXPORT"),
+                                             ButtonConfig("New Messenger", client_object="START_SUBSEQUENT"),
+                                             ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE, client_object="QUIT")])
 
 
 def locate_input_page(directory: Path) -> int:
@@ -163,19 +163,20 @@ class MessengerWorkerV4(IC4Worker):
                     return
                 time.sleep(1)
 
-            result = self.set_state(MessengerWorkerV4State.ARCHIVE_EXPORTED)
-
-            if result:
-                # Set a new output dir for the next messenger to be archived
-                self.rebuild_output_dir()
-                # Indicate subsequent run
-                subsequent = True
-                # Reset state
-                self.reset()
-                # Execute again
-                continue
-            else:
-                break
+            while not self.should_shutdown():
+                result = self.set_state(MessengerWorkerV4State.ARCHIVE_EXPORTED)
+    
+                if result == "START_SUBSEQUENT":
+                    # Set a new output dir for the next messenger to be archived
+                    self.rebuild_output_dir()
+                    # Indicate subsequent run
+                    subsequent = True
+                    # Reset state
+                    self.reset()
+                    # Exit loop and continue outer loop
+                    break
+                elif result == "QUIT":
+                    return
 
             # Don't shutdown, as client will send shutdown command
 
