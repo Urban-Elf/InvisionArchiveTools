@@ -12,3 +12,6 @@ app/bin
 
 # Logs
 *.log
+
+# Python cache
+__pycache__/
