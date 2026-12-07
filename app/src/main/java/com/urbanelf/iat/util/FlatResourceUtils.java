@@ -81,7 +81,10 @@ public final class FlatResourceUtils {
 
         if ("data".equalsIgnoreCase(scheme)) {
             try {
-                DataUrlSaver.save(uri.toString(), dstPath, resourceType == ResourceType.Image ? true : false); // decode the inline data and write it
+                Core.info(TAG, "Starting data URL save; destination=" + dstPath);
+                DataUrlSaver.save(uri.toString(), dstPath,
+                        resourceType == ResourceType.Image);
+                Core.info(TAG, "Finished data URL save; bytes=" + Files.size(dstPath));
                 return true;
             } catch (IOException e) {
                 Core.error(TAG, "Error saving data URL to " + dstPath, e);
