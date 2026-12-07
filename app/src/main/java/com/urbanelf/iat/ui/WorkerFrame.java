@@ -472,6 +472,7 @@ public class WorkerFrame extends JFrame {
                             // Destroy frame
                             dispatchEvent(new WindowEvent(WorkerFrame.this, WindowEvent.WINDOW_CLOSING));
                         }
+                        case NONE -> {} // Do nothing.
                         default -> Core.warning(TAG, "Unexpected value: " + config.sharedAction());
                     }
                     PythonServer.writePacket(new ClientPacket(workerId, ClientSA.STATE_INPUT)
