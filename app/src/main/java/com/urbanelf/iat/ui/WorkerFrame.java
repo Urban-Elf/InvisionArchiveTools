@@ -392,6 +392,8 @@ public class WorkerFrame extends JFrame {
             });
         }
         //}
+        statePanelWrapper.revalidate();
+        statePanelWrapper.repaint();
     }
 
     private JPanel layoutProgressiveStatePanel() {
