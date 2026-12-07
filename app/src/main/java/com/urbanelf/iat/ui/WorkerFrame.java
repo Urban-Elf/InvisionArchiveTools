@@ -429,10 +429,9 @@ public class WorkerFrame extends JFrame {
                         }
                         case EXPORT_ARCHIVE -> {
                             Core.exportArchive(WorkerFrame.this, contentSpec, true, result -> {
-                                if (result.type() != ArchiveExporter.ExportResult.Type.CANCELLED) {
-                                    // Change state if success or exception thrown 
-                                    PythonServer.writePacket(new ClientPacket(workerId, ClientSA.ARCHIVE_EXPORTED));
-                                }
+                                // Proceed even if cancelled (ignore result), because this state view has
+                                // export option
+                                PythonServer.writePacket(new ClientPacket(workerId, ClientSA.ARCHIVE_EXPORTED));
                             });
                         }
                         case REFRESH -> {
