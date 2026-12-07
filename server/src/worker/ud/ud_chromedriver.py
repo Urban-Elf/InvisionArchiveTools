@@ -50,7 +50,6 @@ from undetected_chromedriver.reactor import Reactor
 from undetected_chromedriver.webelement import UCWebElement
 from undetected_chromedriver.webelement import WebElement
 
-
 from ... import util
 
 __all__ = (
@@ -261,21 +260,22 @@ class Chrome(selenium.webdriver.chrome.webdriver.WebDriver):
         )
         # self.patcher.auto(user_multiprocess = user_multi_num_procs)
         self.patcher.auto()
-
-         # Code-sign the driver to bypass macOS Gatekeeper/SIP blocks
-        try:
-            driver_path=self.patcher.executable_path
-            util.log(util.LogLevel.INFO, f"Code-signing ChromeDriver at {driver_path}")
-            # Remove quarantine first to ensure clean slate
-            subprocess.run(["xattr", "-d", "-r", "com.apple.quarantine", driver_path], check=False)
-            # Self-sign the binary
-            subprocess.run(["codesign", "--force", "--sign", "-", driver_path], check=True)
-            util.log(util.LogLevel.INFO, "ChromeDriver code-signed successfully")
-        except subprocess.CalledProcessError as e:
-            util.log(util.LogLevel.ERROR, f"Failed to code-sign ChromeDriver: {e}")
-        except Exception as e:
-            util.log(util.LogLevel.ERROR, f"Error during ChromeDriver signing: {e}")
-             
+        
+        if util.is_macos():
+            # Code-sign the driver to bypass macOS Gatekeeper/SIP blocks
+            try:
+                driver_path=self.patcher.executable_path
+                util.log(util.LogLevel.INFO, f"Code-signing ChromeDriver at {driver_path}")
+                # Remove quarantine first to ensure clean slate
+                subprocess.run(["xattr", "-d", "-r", "com.apple.quarantine", driver_path], check=False)
+                # Self-sign the binary
+                subprocess.run(["codesign", "--force", "--sign", "-", driver_path], check=True)
+                util.log(util.LogLevel.INFO, "ChromeDriver code-signed successfully")
+            except subprocess.CalledProcessError as e:
+                util.log(util.LogLevel.ERROR, f"Failed to code-sign ChromeDriver: {e}")
+            except Exception as e:
+                util.log(util.LogLevel.ERROR, f"Error during ChromeDriver signing: {e}")
+        
         # self.patcher = patcher
         if not options:
             options = ChromeOptions()
