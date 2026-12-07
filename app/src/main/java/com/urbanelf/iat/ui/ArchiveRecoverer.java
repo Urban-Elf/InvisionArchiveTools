@@ -61,6 +61,10 @@ public class ArchiveRecoverer {
         SwingWorker<Boolean, Void> worker = new SwingWorker<>() {
             @Override
             protected Boolean doInBackground() {
+                // FIXME: When you press "recover" and this flag is set (see below), then you can still
+                //  press cancel in the export dialog, leave, and then MainFrame will prompt again on worker start
+                //  (not intended design). To fix, change loadableConsumer to return a boolean (basically just need
+                //  a separate interface at this point), and if true then set this flag. 
                 AtomicBoolean recoveredArchive = new AtomicBoolean(false);
 
                 try {
