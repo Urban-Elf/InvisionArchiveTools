@@ -180,10 +180,14 @@ class MessengerWorkerV4(IC4Worker):
             # Don't shutdown, as client will send shutdown command
 
     def select_messenger(self, force_navigate=False):
+        first_time = True
+        
         # Select messenger
         while not self.should_shutdown():
-            if force_navigate or (not util.strip_url(self.ic.messenger()) in util.strip_url(self.driver.current_url)):
+            if (force_navigate and first_time) or (not util.strip_url(self.ic.messenger()) in util.strip_url(self.driver.current_url)):
                 self.driver.get(self.ic.messenger())
+                first_time = False
+            
             self.set_state(MessengerWorkerV4State.SELECT_MESSENGER)
 
             self.set_state(MessengerWorkerV4State.ANALYZING)
