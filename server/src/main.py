@@ -134,6 +134,16 @@ def process_client_packet(packet: proto_model.ClientPacket) -> bool:
     elif packet.shared_action == proto_model.ClientSA.UPDATE_LAUNCH_OPTIONS:
         LAUNCH_OPTIONS = LaunchOptions(packet.data["options"])
         util.log(util.LogLevel.INFO, "Updated launch options.")
+    elif packet.shared_action == proto_model.ClientSA.ARCHIVE_EXPORTED:
+        _worker = get_worker_by_uuid(packet.worker_id)
+        if _worker is None:
+            return False
+        _worker._on_exported()
+    elif packet.shared_action == proto_model.ClientSA.DISPATCH_SUBSEQUENT:
+        _worker = get_worker_by_uuid(packet.worker_id)
+        if _worker is None:
+            return False
+        _worker._dispatch_subsequent()
     elif packet.shared_action == proto_model.ClientSA.TERMINATE_WORKER:
         terminate_worker(packet.worker_id)
     elif packet.shared_action == proto_model.ClientSA.TERMINATE:
@@ -201,10 +211,7 @@ def dispatch_worker(packet: proto_model.ClientPacket, spec_input_dir=None, exist
         refreshing = existing_uuid is not None
         _worker = worker_class.load_from_spec(_uuid, _ic, r_spec, spec_input_dir, refreshing=refreshing, launch_options=LAUNCH_OPTIONS, credential_key=CREDENTIAL_KEY)
     else:
-        assert not Path(packet.data["output_dir"]).is_absolute(), "output_dir cannot be absolute"
-        output_dir: Path = file_tree.EXPORT_PATH / packet.data["output_dir"]
-        output_dir.mkdir(parents=True, exist_ok=True)
-        _worker: ic_worker.ICWorker = WORKER_VERSION_MAP[_worker_type][_version](_uuid, _ic, output_dir, launch_options=LAUNCH_OPTIONS, credential_key=CREDENTIAL_KEY)
+        _worker: ic_worker.ICWorker = WORKER_VERSION_MAP[_worker_type][_version](_uuid, _ic, launch_options=LAUNCH_OPTIONS, credential_key=CREDENTIAL_KEY)
 
     if spec_input_dir is not None and existing_uuid is not None:
         # Refreshing worker, do NOT remove from ACTIVE_WORKERS on shutdown

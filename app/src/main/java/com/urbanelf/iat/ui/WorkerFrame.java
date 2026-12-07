@@ -20,7 +20,6 @@
 package com.urbanelf.iat.ui;
 
 import com.urbanelf.iat.Core;
-import com.urbanelf.iat.content.model.RefreshSpec;
 import com.urbanelf.iat.content.parser.ContentSpec;
 import com.urbanelf.iat.content.parser.ParserDispatcher;
 import com.urbanelf.iat.ic.IC;
@@ -338,8 +337,6 @@ public class WorkerFrame extends JFrame {
                     PythonServer.writePacket(new ClientPacket(ClientSA.UPDATE_LAUNCH_OPTIONS)
                             .addData("options", options.toJson()));
 
-                    final String outputDirName = HashUtils.hashMD5(Long.toString(System.currentTimeMillis()));
-
                     if (inputDirName != null) {
                         // Start worker (recovery)
                         PythonServer.writePacket(new ClientPacket(ClientSA.LOAD_FROM_SPEC)
@@ -348,8 +345,7 @@ public class WorkerFrame extends JFrame {
                         // Start worker
                         PythonServer.writePacket(new ClientPacket(ClientSA.DISPATCH_WORKER)
                                 .addData("ic", ic.toJson())
-                                .addData("worker_type", workerType)
-                                .addData("output_dir", outputDirName));
+                                .addData("worker_type", workerType));
                     }
 
                     // Update flag
@@ -433,7 +429,11 @@ public class WorkerFrame extends JFrame {
                             }
                         }
                         case EXPORT_ARCHIVE -> {
-                            Core.exportArchive(WorkerFrame.this, contentSpec, true);
+                            Core.exportArchive(WorkerFrame.this, contentSpec, true, result -> {
+                                if (result.type() == ArchiveExporter.ExportResult.Type.SUCCESS) {
+                                    PythonServer.writePacket(new ClientPacket(workerId, ClientSA.ARCHIVE_EXPORTED));
+                                }
+                            });
                         }
                         case REFRESH -> {
                             String[] options = {"Restart", "Cancel"};
@@ -470,10 +470,14 @@ public class WorkerFrame extends JFrame {
                                 dispatchEvent(new WindowEvent(WorkerFrame.this, WindowEvent.WINDOW_CLOSING));
                             }
                         }
+                        case DISPATCH_SUBSEQUENT -> {
+                            PythonServer.writePacket(new ClientPacket(workerId, ClientSA.DISPATCH_SUBSEQUENT));
+                        }
                         case TERMINATE -> {
                             // Destroy frame
                             dispatchEvent(new WindowEvent(WorkerFrame.this, WindowEvent.WINDOW_CLOSING));
                         }
+                        default -> Core.warning(TAG, "Unexpected value: " + config.sharedAction());
                     }
                     PythonServer.writePacket(new ClientPacket(workerId, ClientSA.STATE_INPUT)
                             .addData("client_object", config.clientObject()));

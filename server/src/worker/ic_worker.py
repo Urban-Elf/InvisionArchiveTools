@@ -74,7 +74,7 @@ class RefreshSpec(serializable.JSONSerializable):
         return None
 
 class ICWorker(threading.Thread):
-    def __init__(self, worker_id: str, ic: IC, worker_type: WorkerType, output_dir: Path, launch_options: LaunchOptions=None, credential_key=None):
+    def __init__(self, worker_id: str, ic: IC, worker_type: WorkerType, output_dir: Path=None, launch_options: LaunchOptions=None, credential_key=None):
         super().__init__(name=worker_id)
         self.worker_id = worker_id
         self.ic = ic
@@ -89,6 +89,16 @@ class ICWorker(threading.Thread):
         self.actions = None
         self.shutdown_event = threading.Event()
         self.refresh_event = threading.Event()
+
+        if self.output_dir is None:
+            self.rebuild_output_dir()
+
+    def rebuild_output_dir(self):
+        self.output_dir = file_tree.EXPORT_PATH / util.random_md5()
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+
+    def _dispatch_subsequent(self):
+        raise NotImplementedError("dispatch_subsequent must be implemented in worker subclasses")
 
     @classmethod
     def _load_from_spec(cls, worker_id: str, ic: IC, input_dir: Path):
@@ -277,6 +287,9 @@ class ICWorker(threading.Thread):
     def on_shutdown(self):
         pass
 
+    def _on_exported(self):
+        pass
+
     def shutdown(self, callback: bool=True, refreshing=False):
         # If refreshing, lock error state changes (ChromeDriver often throws when shutdown during activity) 
         if refreshing:
@@ -296,11 +309,11 @@ class ICWorker(threading.Thread):
             .add_data("progress", progress))
 
 class IC4Worker(ICWorker):
-    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir, launch_options=None, credential_key=None):
+    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir=None, launch_options=None, credential_key=None):
         super().__init__(worker_id, ic, worker_type, output_dir, launch_options, credential_key)
 
 class IC5Worker(ICWorker):
-    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir, launch_options=None, credential_key=None):
+    def __init__(self, worker_id, ic, worker_type: WorkerType, output_dir=None, launch_options=None, credential_key=None):
         super().__init__(worker_id, ic, worker_type, output_dir, launch_options, credential_key)
 
 from .ic_chromedriver import IC_ChromeDriver

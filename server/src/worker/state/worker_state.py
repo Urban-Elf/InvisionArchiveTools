@@ -86,5 +86,5 @@ class SharedState:
                                            ButtonConfig("OK", shared_action=shared_constants.ButtonCallbackSA.OPEN_LOG),
                                            ButtonConfig("Close", shared_action=shared_constants.ButtonCallbackSA.TERMINATE)])
     RESULT_AVAILABLE = ICWorkerState(note="Operation completed successfully.",
-                                     hint="Press the button to save the archive.",
+                                     hint="Press 'Export' to save the archive.",
                                      button_configs=[ButtonConfig("Export...", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE)])

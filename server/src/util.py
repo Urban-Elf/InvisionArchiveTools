@@ -22,6 +22,8 @@ import threading
 import traceback
 from enum import Enum, auto
 from urllib.parse import urlsplit, urlunsplit
+import hashlib
+import secrets
 
 DEBUG = False
 
@@ -87,3 +89,6 @@ def to_json(obj: dict):
 
 def is_macos():
     return sys.platform == "darwin"
+
+def random_md5() -> str:
+    return hashlib.md5(secrets.token_bytes(32)).hexdigest()

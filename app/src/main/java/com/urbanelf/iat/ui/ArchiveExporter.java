@@ -179,9 +179,9 @@ public class ArchiveExporter {
                                         Core.error(TAG, "Failed to open output directory", e);
                                     }
                                 }
-                                // Destroy frame
-                                if (parent != null && destroyOnFinish)
-                                    parent.dispatchEvent(new WindowEvent(parent, WindowEvent.WINDOW_CLOSING));
+                                // Destroy frame (Deprecated: now leaving frame open for multiple exports)
+                                //if (parent != null && destroyOnFinish)
+                                //    parent.dispatchEvent(new WindowEvent(parent, WindowEvent.WINDOW_CLOSING));
 
                                 // Report completion to original caller
                                 onCompletion.accept(new ExportResult(ExportResult.Type.SUCCESS, null));

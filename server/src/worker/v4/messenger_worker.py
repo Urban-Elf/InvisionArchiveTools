@@ -39,6 +39,12 @@ class MessengerWorkerV4State:
     SPEC_CORRUPT = ICWorkerState(note="Spec is corrupt! Contact developer.",
                                  hint="Contact developer (Help -> Report Bug)",
                                  button_configs=[ButtonConfig("Close", shared_action=ButtonCallbackSA.TERMINATE)])
+    ARCHIVE_EXPORTED = ICWorkerState(note="Export again, or archive another messenger.",
+                                         hint="",
+                                         button_configs=[
+                                             ButtonConfig("Export", shared_action=shared_constants.ButtonCallbackSA.EXPORT_ARCHIVE),
+                                             ButtonConfig("New Messenger", shared_action=shared_constants.ButtonCallbackSA.DISPATCH_SUBSEQUENT),
+                                             ButtonConfig("Quit", shared_action=shared_constants.ButtonCallbackSA.TERMINATE)])
 
 
 def locate_input_page(directory: Path) -> int:
@@ -59,7 +65,7 @@ def locate_input_page(directory: Path) -> int:
 
 
 class MessengerWorkerV4(IC4Worker):
-    def __init__(self, worker_id, ic, output_dir, launch_options=None, credential_key=None):
+    def __init__(self, worker_id, ic, output_dir=None, launch_options=None, credential_key=None):
         super().__init__(worker_id, ic, WorkerType.MESSENGER_WORKER, output_dir, launch_options=launch_options, credential_key=credential_key)
         self.post_count = PostCount(0)
         self.page = 1
@@ -70,10 +76,20 @@ class MessengerWorkerV4(IC4Worker):
         worker = MessengerWorkerV4(worker_id, ic, input_dir)
         return worker
 
-    def execute(self):
+    def _dispatch_subsequent(self):
+        # Set a new output dir for the next messenger to be archived
+        self.rebuild_output_dir()
+        # Execute again
+        self.execute(subsequent=True)
+
+    def _on_exported(self):
+        self.set_state(MessengerWorkerV4State.ARCHIVE_EXPORTED)
+
+    def execute(self, subsequent=False):
         loaded_from_spec = self._r_spec is not None
 
-        util.log(util.LogLevel.INFO, "Starting MessengerWorkerV4 with output_dir: " + str(self.output_dir) + ", loaded_from_spec: " + str(loaded_from_spec))
+        log_prefix = "Reusing existing" if subsequent else "Starting"
+        util.log(util.LogLevel.INFO, f"{log_prefix} MessengerWorkerV4 with output_dir: {self.output_dir}, loaded_from_spec: {loaded_from_spec}")
 
         # If this worker was launched in refresh mode, skip selection phase
         if loaded_from_spec:
@@ -89,28 +105,8 @@ class MessengerWorkerV4(IC4Worker):
                 self.set_state(MessengerWorkerV4State.SPEC_CORRUPT)
                 return
         else:
-            # Select messenger
-            while not self.shutdown_event.is_set():
-                if not util.strip_url(self.ic.messenger()) in util.strip_url(self.driver.current_url):
-                    self.driver.get(self.ic.messenger())
-                self.set_state(MessengerWorkerV4State.SELECT_MESSENGER)
-
-                self.set_state(MessengerWorkerV4State.ANALYZING)
-                try:
-                    self.driver.find_element(By.XPATH, "//div[@id=\"elMessageViewer\"]//div[@class=\"ipsLoading\"]")
-                    self.set_state(MessengerWorkerV4State.INVALID_MESSENGER)
-                    continue
-                except:
-                    pass
-
-                try:
-                    self.driver_await(EC.presence_of_element_located((By.XPATH,
-                        "//div[@id=\"elMessageViewer\"]//div[@data-role=\"commentFeed\"]//article")), time=3)
-                    # Valid session
-                    break
-                except TimeoutException:
-                    self.set_state(MessengerWorkerV4State.INVALID_MESSENGER)
-
+            self.select_messenger()
+            
             if self.should_shutdown():
                 return # May have arrived here by the loop above breaking (when shutdown flag is set)
 
@@ -147,7 +143,6 @@ class MessengerWorkerV4(IC4Worker):
         # Export to temporary JSON file (DEPRECATED)
         #path = JSONWriter.write(messenger)
 
-
         # Notify client
         proto_model.write_packet(proto_model.ServerPacket(self.worker_id, proto_model.ServerSA.RESULT_AVAILABLE)
                                  .add_data("path", str(self.output_dir)))
@@ -155,6 +150,29 @@ class MessengerWorkerV4(IC4Worker):
         self.set_state(SharedState.RESULT_AVAILABLE)
 
         # Don't shutdown, as client will send shutdown command
+
+    def select_messenger(self):
+        # Select messenger
+        while not self.shutdown_event.is_set():
+            if not util.strip_url(self.ic.messenger()) in util.strip_url(self.driver.current_url):
+                self.driver.get(self.ic.messenger())
+            self.set_state(MessengerWorkerV4State.SELECT_MESSENGER)
+
+            self.set_state(MessengerWorkerV4State.ANALYZING)
+            try:
+                self.driver.find_element(By.XPATH, "//div[@id=\"elMessageViewer\"]//div[@class=\"ipsLoading\"]")
+                self.set_state(MessengerWorkerV4State.INVALID_MESSENGER)
+                continue
+            except:
+                pass
+
+            try:
+                self.driver_await(EC.presence_of_element_located((By.XPATH,
+                    "//div[@id=\"elMessageViewer\"]//div[@data-role=\"commentFeed\"]//article")), time=3)
+                # Valid session
+                break
+            except TimeoutException:
+                self.set_state(MessengerWorkerV4State.INVALID_MESSENGER)
 
     def archive_posts(self, loaded_from_spec):
         # Preparation
