@@ -79,6 +79,8 @@ public final class FlatResourceUtils {
     private static boolean downloadResource(URI uri, Path dstPath, ResourceType resourceType, WriterTracker tracker) throws IOException, InterruptedException, IllegalArgumentException {
         String scheme = uri.getScheme();
 
+        Core.info(TAG, "Resource scheme: " + scheme);
+        
         if ("data".equalsIgnoreCase(scheme)) {
             try {
                 Core.info(TAG, "Starting data URL save; destination=" + dstPath);
@@ -92,6 +94,7 @@ public final class FlatResourceUtils {
             }
         } else if ("http".equalsIgnoreCase(scheme)
                 || "https".equalsIgnoreCase(scheme)) {
+            Core.info(TAG, "Starting HTTP download for " + uri);
             return downloadWithHttpClient(uri, dstPath, resourceType, tracker);
         } else {
             throw new IllegalArgumentException("Unsupported URL scheme: " + scheme);
@@ -100,10 +103,12 @@ public final class FlatResourceUtils {
     
     private static boolean downloadWithHttpClient(URI uri, Path dstPath, ResourceType resourceType, WriterTracker tracker) throws IOException, InterruptedException {
         HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
 
         HttpRequest request = HttpRequest.newBuilder()
+                .timeout(Duration.ofSeconds(30))
                 .uri(uri)
                 .build();
 
