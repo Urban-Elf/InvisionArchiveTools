@@ -60,6 +60,8 @@ public final class FlatResourceUtils {
             DataUrlSaver.DataUrlType dataUrlType = DataUrlSaver.parseType(url);
             resourceName = HashUtils.hashMD5(Long.toString(System.nanoTime())) + "." + dataUrlType.extension();
         }
+
+        resourceName = resourceName.replaceAll("[<>:\"/\\\\|?*\\x00-\\x1F]", "_");
         
         Path dstPath = resPath.resolve(resourceName);
         String relativeDstPathString = Paths.get("..", resPath.getFileName().toString(), resourceName).toString();
